@@ -1,0 +1,16 @@
+{
+  "name": "shadebell",
+  "version": "1.0.0",
+  "description": "Offline heat-aware timetable planner for schools without air conditioning. Move the lesson, not the learning.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Palash Jakhotia",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "eval": "node eval/run.mjs",
+    "build": "node scripts/build-single.mjs"
+  }
+}
