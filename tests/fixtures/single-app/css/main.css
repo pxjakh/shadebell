@@ -1,0 +1,3 @@
+@import "extra.css";
+/* comment url(missing.png) */
+#out { background: url("../img/dot.svg"); }
