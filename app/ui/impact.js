@@ -16,7 +16,7 @@ export function createImpact(root) {
       const bar = h("i", { class: "at-once" }), value = h("b"), name = h("span", { class: "i-name" });
       return { id, bar, value, name, node: h("li", {}, name, value, h("span", { class: "i-track", "aria-hidden": "true" }, bar)) };
     });
-    return { m, big, unit, rows, node: h("section", { class: "metric" }, h("h3", {}, m.title), h("p", { class: "i-big" }, big, unit), h("ul", { class: "i-rows" }, rows.map((r) => r.node))) };
+    return { m, big, unit, rows, node: h("section", { class: "metric" }, h("h2", {}, m.title), h("p", { class: "i-big" }, big, unit), h("ul", { class: "i-rows" }, rows.map((r) => r.node))) };
   });
   replace(root, parts.map((p) => p.node));
 

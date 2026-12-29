@@ -169,10 +169,13 @@ const KINDS = {
   limit({ schoolId, date, cut, limitC }) {
     const school = withLimit(schoolOf(schoolId), limitC), weather = dayOf(date), power = powerOf(cut);
     const plans = { ...baselinePlans(school, power), shadebell: planDay(school, weather, power) };
-    return {
-      plans: Object.fromEntries(PLAN_IDS.map((id) => [id, score(school, plans[id], weather, power)])),
-      assignments: plans.shadebell.assignments,
-    };
+    return Object.fromEntries(PLAN_IDS.map((id) => [id, score(school, plans[id], weather, power)]));
+  },
+  /** The planner with its allowance for model error switched off, scored as usual. */
+  noAllowance({ schoolId, date, cut }) {
+    const school = schoolOf(schoolId), weather = dayOf(date), power = powerOf(cut);
+    const plan = planDay(school, weather, power, { params: { modelErrorC: 0 } });
+    return { score: score(school, plan, weather, power), assignments: plan.assignments };
   },
   /** ShadeBell planned with a perturbed model that is also the true one. */
   replan({ schoolId, date, cut, params }) {
@@ -196,17 +199,17 @@ const KINDS = {
     // The baselines are made without knowing about the cut; evaluatePlan() takes away what it stops. In ShadeBell's plan, a lesson given up in advance stays given up; one the plan kept is lost if the power is not there.
     return Object.fromEntries(PLAN_IDS.map((id) => [id, score(school, plans[id], weather, truePower, params)]));
   },
-  /** Every plan for a set of days, scored in one random world. Returns one row per day. `margin` is optional. */
+  /** Every plan for a set of days, scored in one random world. Returns one row per day. `unguarded` is optional: ShadeBell's plan without the allowance for model error. */
   world({ schoolId, cut, draw, roomSd, days }) {
     const base = schoolOf(schoolId), power = powerOf(cut);
     const { school, params } = drawWorld(base, draw, roomSd);
     const plans = baselinePlans(base, power);
-    return days.map(({ date, assignments, margin }) => {
+    return days.map(({ date, assignments, unguarded }) => {
       const all = { ...plans, shadebell: { id: "shadebell", assignments } };
-      if (margin) all.margin = { id: "shadebell", assignments: margin };
+      if (unguarded) all.unguarded = { id: "shadebell", assignments: unguarded };
       return Object.fromEntries(Object.keys(all).map((id) => {
         const s = score(school, all[id], dayOf(date), power, params);
-        return [id, { hot: s.hot, deg: s.deg }];
+        return [id, { hot: s.hot, deg: s.deg, students: s.students }];
       }));
     });
   },

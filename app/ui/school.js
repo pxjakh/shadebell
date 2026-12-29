@@ -1,5 +1,5 @@
 // Editing the school. Every change is checked; the plan only ever uses a school that passed the check.
-import { h, replace, clock, count, download, deg1 } from "./dom.js";
+import { h, replace, clock, count, download, deg1, keepFocus } from "./dom.js";
 import { validateSchool } from "../engine/validate.js";
 import { roomAirSeries, ROOM_TYPES, STEP_MIN } from "../engine/roomModel.js";
 import { slotGrid } from "../engine/planner.js";
@@ -10,6 +10,12 @@ const TABS = [["rooms", "Rooms"], ["classes", "Classes"], ["teachers", "Teachers
 const TO_CSV = { rooms: roomsToCsv, classes: classesToCsv, teachers: teachersToCsv, lessons: lessonsToCsv };
 const KINDS = [["classroom", "Classroom"], ["lab", "Lab"], ["hall", "Hall"], ["outdoor", "Outdoors"]];
 const VENTS = [["low", "Closed windows"], ["medium", "Some open"], ["high", "Wide open"]];
+/** An empty box is stored as null; say so in words a person would use. */
+const inspect = (school) => {
+  const found = validateSchool(school);
+  for (const e of found.errors) e.message = e.message.replace(/ must be (a number|text), but found null\.$/, " is empty.");
+  return found;
+};
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export function createSchool(root, { onSchool, onSample, getWeather }) {
@@ -82,7 +88,7 @@ export function createSchool(root, { onSchool, onSample, getWeather }) {
     if (redraw) render();
   }
   function commit() {
-    check = validateSchool(draft);
+    check = inspect(draft);
     report();
     onSchool(clone(draft), check.ok);
   }
@@ -148,7 +154,7 @@ export function createSchool(root, { onSchool, onSample, getWeather }) {
   };
   const tick = (path, item, key, text) => h("label", { class: "tick" }, h("input", { type: "checkbox", "data-path": path, checked: !!item[key], "aria-label": text, onchange: (e) => edit(() => { item[key] = e.target.checked; }) }), h("span", { "aria-hidden": "true" }));
   const removeButton = (text, onclick) => h("button", { type: "button", class: "quiet", "aria-label": `Remove ${text}`, onclick }, "Remove");
-  const table = (heads, rows) => h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Editable table" }, h("table", { class: "edit" }, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, rows)));
+  const table = (heads, rows) => h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Editable table" }, h("table", { class: "edit" }, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t || h("span", { class: "unseen" }, "Remove"))))), h("tbody", {}, rows)));
   const newId = (list, stem) => { let n = list.length + 1; while (list.some((x) => x.id === `${stem}-${n}`)) n++; return `${stem}-${n}`; };
   const addButton = (text, onclick) => h("button", { type: "button", class: "plain-button", onclick }, text);
   const used = (key, id) => draft.lessons.filter((l) => l[key] === id).length;
@@ -259,7 +265,8 @@ export function createSchool(root, { onSchool, onSample, getWeather }) {
     },
   };
 
-  function render() {
+  const render = () => keepFocus(root, draw);
+  function draw() {
     name.value = draft.name;
     lead.textContent = draft.synthetic === false ? "Changes replan the day at once and are kept on this device only." : "This sample school is made up. Change anything: the day replans at once, and your version is kept on this device only.";
     replace(tabs, TABS.map(([id, text]) => h("button", { type: "button", "aria-pressed": String(id === tab), onclick: () => { tab = id; render(); tabs.querySelector('[aria-pressed="true"]').focus(); } }, text)));
@@ -276,7 +283,7 @@ export function createSchool(root, { onSchool, onSample, getWeather }) {
   }
 
   return {
-    set(school) { draft = clone(school); check = validateSchool(draft); render(); },
+    set(school) { draft = clone(school); check = inspect(draft); render(); },
     refresh: () => { if (tab === "rooms" && !panel.contains(document.activeElement)) render(); },
   };
 }

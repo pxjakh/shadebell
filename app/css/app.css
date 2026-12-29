@@ -9,25 +9,24 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.5 Seravek, "Gill Sans Nova", Calibri, Carlito, Ubuntu, "Noto Sans", sans-serif; overflow-x: clip; }
+body { overflow-wrap: break-word; margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.5 Seravek, "Gill Sans Nova", Calibri, Carlito, Ubuntu, "Noto Sans", sans-serif; overflow-x: clip; }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; }
 h1, h2 { line-height: 1.05; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
 h2 { font-size: clamp(32px, 3vw, 44px); }
 h3 { font-size: 21px; line-height: 1.25; }
-h4 { font-size: 18px; }
 a { color: inherit; text-underline-offset: 3px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select, summary, input[type="checkbox"] { cursor: pointer; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid #1257c4; outline-offset: 2px; }
+:focus-visible, input[type="date"]:focus-within, input[type="time"]:focus-within { outline: 3px solid #1257c4; outline-offset: 2px; }
 .top :focus-visible, .today :focus-visible, .deep :focus-visible, .foot :focus-visible { outline-color: var(--sun); }
 .lesson:focus-visible, .detail :focus-visible, .as-table .scroll :focus-visible { outline-color: #1257c4 !important; }
 #board:focus { outline: none; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 8px; top: -80px; z-index: 50; background: var(--sun); color: var(--ink); padding: 12px 18px; border-radius: 6px; }
 .skip:focus { top: 8px; }
-.scroll { overflow-x: auto; }
+.scroll { position: relative; overflow-x: auto; }
 
 /* Heat steps. Lightness falls at every step, so the order survives any colour vision. */
 .h0 { background: var(--h0); color: var(--ink); }
@@ -64,7 +63,7 @@ button, select, summary, input[type="checkbox"] { cursor: pointer; }
 .hero { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 24px 48px; padding: clamp(12px, 1.9vh, 22px) 0 clamp(12px, 1.7vh, 20px); padding-right: min(23vw, 470px); }
 h1 { font-size: clamp(32px, 2.75vw, 52px); }
 .what { font-size: clamp(17px, .97vw, 19px); margin-top: 8px; }
-.setting { color: var(--pale); margin-top: 2px; }
+.hero .setting { color: var(--pale); margin-top: 2px; }
 .hero-text { flex: 1; }
 .hero-act { flex: none; }
 .hero-act button { min-width: 192px; }
@@ -139,6 +138,9 @@ h1 { font-size: clamp(32px, 2.75vw, 52px); }
 .l-main { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: baseline; }
 .l-deg { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; align-self: baseline; }
 .l-sub { grid-column: 1 / -1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by-class .lesson { padding: 0 6px; }
+.by-class .l-main { font-size: 14px; }
+.by-class .l-deg { font-size: 17px; }
 /* A folded corner marks a lesson above the limit, so colour is never the only sign. */
 .hot::after { content: ""; position: absolute; right: 0; top: 0; border: 5.5px solid; border-color: #fff #fff transparent transparent; }
 .lost { background: repeating-linear-gradient(135deg, #eef1ee 0 6px, #dfe5e0 6px 12px); color: #33453c; box-shadow: inset 0 0 0 1.5px #7d8f85; z-index: 1; }
@@ -168,7 +170,7 @@ h1 { font-size: clamp(32px, 2.75vw, 52px); }
 .impact { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .metric { flex: 1; display: flex; flex-direction: column; }
 .metric + .metric { border-top: 1px solid #ffffff30; padding-top: 11px; }
-.metric h3 { font-size: 18px; font-weight: 400; }
+.metric h2 { font-size: 18px; font-weight: 400; line-height: 1.25; letter-spacing: 0; text-wrap: wrap; }
 .i-big { line-height: 1.05; margin: 2px 0 7px; }
 .i-big strong { font-size: clamp(34px, 2.6vw, 50px); letter-spacing: -.02em; }
 .i-unit { margin-left: 4px; color: var(--pale); font-size: 16px; }
@@ -229,6 +231,7 @@ table { border-collapse: collapse; }
 .sum-hot { margin-left: auto; color: var(--soft); }
 .moves ul { list-style: none; padding: 0 4px 14px 38px; }
 .move { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.move h3 { font-size: 18px; line-height: 1.5; }
 .path { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .path .to { color: var(--soft); }
 .stop { display: inline-flex; gap: 8px; align-items: center; }
@@ -248,6 +251,7 @@ table { border-collapse: collapse; }
 .heat thead th { font-weight: 400; padding: 4px 2px; }
 .heat thead th:first-child { text-align: left; }
 .heat tbody th { text-align: left; line-height: 1.15; padding: 4px 14px 4px 0; min-width: 150px; font-weight: 400; }
+.heat tbody th { max-width: 260px; overflow-wrap: anywhere; }
 .heat tbody th b, .heat tbody th span { display: block; }
 .heat tbody th span { font-size: 14px; color: var(--soft); }
 .heat td { position: relative; text-align: center; height: 46px; min-width: 46px; font-weight: 700; font-size: 18px; border-radius: 3px; overflow: hidden; }
@@ -327,6 +331,7 @@ textarea { line-height: 1.4; resize: vertical; }
 
 .notice-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(28px, 5vw, 90px); align-items: start; }
 .notice-tools { display: grid; gap: 16px; justify-items: start; }
+.notice-tools > * { max-width: 100%; }
 .notice-tools textarea { margin-top: -10px; }
 .sheets { max-height: 900px; overflow-y: auto; display: grid; gap: 24px; background: var(--green); padding: clamp(14px, 3vw, 44px); border-radius: 8px; }
 .sheet { background: #fff; color: #000; padding: clamp(18px, 2.6vw, 40px); box-shadow: 0 6px 16px #04201966; }
@@ -337,6 +342,7 @@ textarea { line-height: 1.4; resize: vertical; }
 .sheet table { width: 100%; margin: 16px 0; font-size: 19px; }
 .sheet th { text-align: left; border-bottom: 3px solid #000; padding: 4px 8px 4px 0; }
 .sheet td { border-bottom: 1px solid #000; padding: 8px 8px 8px 0; vertical-align: top; line-height: 1.25; }
+.sheet td:not(.s-time) { overflow-wrap: anywhere; }
 .s-time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .s-room { font-weight: 700; }
 .s-was { display: block; font-size: 16px; }
@@ -356,7 +362,7 @@ textarea { line-height: 1.4; resize: vertical; }
   .stage { grid-template-columns: minmax(0, 1fr); }
   .impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .metric + .metric { border: 0; padding: 0; }
-  .metric h3 { min-height: 2.5em; }
+  .metric h2 { min-height: 2.5em; }
   .detail { position: fixed; inset: auto 0 0 0; max-height: 62vh; z-index: 40; border-radius: 12px 12px 0 0; padding-inline: max(18px, calc(50vw - 330px)); }
   .hero { padding-right: 130px; }
   .scene svg { right: -300px; }
@@ -385,7 +391,7 @@ textarea { line-height: 1.4; resize: vertical; }
   .b-name b { font-size: 15px; white-space: normal; line-height: 1.1; }
   .b-name span { display: none; }
   .impact { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .metric h3 { min-height: 0; }
+  .metric h2 { min-height: 0; }
   .move { grid-template-columns: minmax(0, 1fr); }
   .reason { grid-column: 1; }
   .moves ul { padding-left: 4px; }
@@ -397,6 +403,13 @@ textarea { line-height: 1.4; resize: vertical; }
   .hotlist { max-height: none; }
   .days b, .days span { width: 100%; }
 }
+/* Zoomed in a lot, or a phone on its side: the bar must not take half of the view. */
+@media (max-height: 420px) { html { scroll-padding-top: 8px; } .top { position: static; } }
 @media (pointer: coarse) { .b-canvas { --rh: clamp(50px, calc((100vh - 448px) / var(--m)), 64px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
-@media (forced-colors: active) { .lesson, .heat td, .chip { border: 1px solid; } .seg [aria-pressed="true"], .days [aria-pressed="true"], .tabs [aria-pressed="true"] { outline: 3px solid Highlight; } .i-track i, .d-parts dd i { background: Highlight; forced-color-adjust: none; } }
+@media (forced-colors: active) { .lesson, .heat td, .chip { border: 1px solid; } .seg [aria-pressed="true"], .days [aria-pressed="true"], .tabs [aria-pressed="true"] { outline: 3px solid Highlight; } .i-track i, .d-parts dd i { background: Highlight; forced-color-adjust: none; }
+  .primary, .onfield, .plain-button, .seg button, .tabs button, .switch, .d-place { border: 1px solid; }
+  .switch i { border: 1px solid; } .switch i::after { left: 3px; top: 3px; background: ButtonText; forced-color-adjust: none; } .switch[aria-checked="true"] i { background: Highlight; forced-color-adjust: none; } .switch[aria-checked="true"] i::after { background: HighlightText; }
+  .b-cut { border: solid; border-width: 18px 1px 1px; }
+  .ramp i, .corner-key i { forced-color-adjust: none; border: 1px solid CanvasText; } .hot::after { forced-color-adjust: none; border-color: CanvasText CanvasText transparent transparent; }
+}

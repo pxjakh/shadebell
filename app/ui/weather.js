@@ -1,5 +1,5 @@
 // Choosing a day: observed Dhaka days, or a forecast typed in from the radio.
-import { h, svg, replace, clock, deg, longDate, byId } from "./dom.js";
+import { h, svg, replace, clock, deg, longDate, byId, keepFocus } from "./dom.js";
 import { weatherFromHighLow } from "../engine/weather.js";
 import { validateWeather } from "../engine/validate.js";
 import { heatIndexC, rhFromDew } from "../engine/heat.js";
@@ -111,12 +111,12 @@ export function createWeather(root, { onWeather, onForecast }) {
   return function show(next) {
     view = next;
     const { weather } = view;
-    replace(choices, WEATHERS.map((w) => {
+    keepFocus(choices, () => replace(choices, WEATHERS.map((w) => {
       const [name, date] = w.label.split(/ \((?=\d)/);
       const peak = Math.max(...w.weather.hourly.map(feelsAt));
       return h("button", { type: "button", "aria-pressed": String(w.id === weather.id), onclick: () => onWeather(w.weather) },
         h("b", {}, DAY_NAMES[w.id] ?? name), h("span", {}, `${date.replace(")", "")}, outdoors feels up to ${deg(peak)}`));
-    }));
+    })));
     all.value = ALL_DAYS.some((d) => d.id === weather.id) ? weather.id : "";
     draw();
   };

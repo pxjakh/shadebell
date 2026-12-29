@@ -1,5 +1,5 @@
 // The timetable board. Each lesson keeps its own element, so a new plan makes it glide to its new place.
-import { h, clock, deg, deg1, heatStep, shortClass, shortSubject, replace, calm } from "./dom.js";
+import { h, clock, deg, deg1, heatStep, shortClass, replace, calm } from "./dom.js";
 import { feelsLike } from "../engine/roomModel.js";
 import { slotGrid } from "../engine/planner.js";
 
@@ -153,14 +153,16 @@ export function createBoard(root, { onSelect }) {
       block.className = `lesson ${cell.held ? step : "lost"}${cell.hot ? " hot" : ""}${moving ? " moving" : ""}${lesson.id === selected ? " chosen" : ""}`;
       block.style.setProperty("--d", `${delay}ms`);
       setPlace(block, p);
-      const main = rowMode === "rooms" ? shortClass(cls.name) : shortSubject(lesson.subject);
-      const sub = rowMode === "rooms" ? shortSubject(lesson.subject) : room.name;
+      const mark = cell.held ? deg(cell.feelsC) : "off", hoursText = `${clock(cell.start)} to ${clock(cell.start + shape.periodMin)}`;
+      const main = rowMode === "rooms" ? shortClass(cls.name) : lesson.subject;
+      const sub = rowMode === "rooms" ? lesson.subject : room.name;
       replace(block,
-        h("b", { class: "l-main" }, main),
-        h("span", { class: "l-deg" }, cell.held ? deg(cell.feelsC) : "off"),
+        h("b", { class: "l-main" }, main), " ",
+        h("span", { class: "l-deg" }, mark), " ",
         h("span", { class: "l-sub" }, sub));
-      block.setAttribute("aria-label", `${cls.name}, ${lesson.subject}, ${clock(cell.start)} to ${clock(cell.start + shape.periodMin)}, ${room.name}. ${
-        cell.held ? `Estimated to feel like ${deg1(cell.feelsC)}, ${cell.hot ? "above" : "below"} the limit.` : "Not held in this plan."}`);
+      // The name starts with the words on the block, in the same order, so that voice control can find it.
+      block.setAttribute("aria-label", `${cls.name}, ${(rowMode === "rooms" ? [mark, lesson.subject, hoursText, room.name] : [lesson.subject, mark, room.name, hoursText]).join(", ")}. ${
+        cell.held ? `Estimated to feel like ${deg1(cell.feelsC)}, ${cell.hot ? "at or above" : "below"} the limit.` : "Not held in this plan."}`);
       block.setAttribute("aria-expanded", String(lesson.id === selected));
       block.title = `${cls.name} ${lesson.subject}, ${room.name}, ${clock(cell.start)}`;
     }

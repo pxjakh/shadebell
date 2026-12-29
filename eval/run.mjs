@@ -34,7 +34,6 @@ export const QUICK = {
   draws: 6, genDraws: 2,
   plannerSeeds: 2,
 };
-const MARGIN_LIMIT = 38.4;
 const SAMPLE = ["city", "village"];
 const WORLD_LEVELS = [
   { id: "params", label: "All model values wrong", roomSd: 0 },
@@ -188,7 +187,7 @@ export async function evaluate(plan, { workers = 4, log = () => {} } = {}) {
     const keepPlan = await run("C1 same plan, other limit", moveLimit);
     out.limit = plan.limits.flatMap((limitC) => SAMPLE.map((schoolId) => ({
       limitC, schoolId,
-      plannedForIt: limitC === 39.4 ? totalsByPlan(planned(schoolId).map((d) => d.plans)) : totalsByPlan(lim.filter((_, i) => limitTasks[i].limitC === limitC && limitTasks[i].schoolId === schoolId).map((x) => x.plans)),
+      plannedForIt: limitC === 39.4 ? totalsByPlan(planned(schoolId).map((d) => d.plans)) : totalsByPlan(lim.filter((_, i) => limitTasks[i].limitC === limitC && limitTasks[i].schoolId === schoolId)),
       plannedFor394: totalsByPlan(keepPlan.filter((_, i) => moveLimit[i].limitC === limitC && moveLimit[i].schoolId === schoolId)),
     })));
 
@@ -212,16 +211,25 @@ export async function evaluate(plan, { workers = 4, log = () => {} } = {}) {
     }));
 
     // C3. Everything wrong at once
+    const offTasks = SAMPLE.flatMap((schoolId) => planned(schoolId).filter((d) => d.plans.normal.hot > 0).map(({ date }) => ({ kind: "noAllowance", schoolId, date, cut: true })));
+    const off = await run("C3 planner without its allowance for model error", offTasks);
     const heatPlans = (schoolId) => planned(schoolId).filter((d) => d.plans.normal.hot > 0).map(({ date, assignments }) => ({
-      date, assignments, margin: lim[limitTasks.findIndex((t) => t.limitC === MARGIN_LIMIT && t.schoolId === schoolId && t.date === date)].assignments,
+      date, assignments, unguarded: off[offTasks.findIndex((t) => t.schoolId === schoolId && t.date === date)].assignments,
     }));
     const worldTasks = WORLD_LEVELS.flatMap((lv) => SAMPLE.flatMap((schoolId) => Array.from({ length: plan.draws }, (_, i) => ({ kind: "world", level: lv.id, schoolId, cut: true, draw: i + 1, roomSd: lv.roomSd, days: heatPlans(schoolId) }))));
     const worlds = await run("C3 everything wrong", worldTasks);
-    const compare = (cells) => Object.fromEntries(["hot", "deg"].map((key) => [key, {
-      cutPct: Object.fromEntries(PLAN_IDS.slice(0, 3).map((id) => [id, spread(cells.map((c) => cutPct(c[id][key], c.shadebell[key])).filter((x) => x !== null))])),
-      record: record(cells, key),
-    }]));
-    const total = (rows) => Object.fromEntries([...PLAN_IDS, "margin"].map((id) => [id, { hot: sum(rows.map((r) => r[id].hot)), deg: sum(rows.map((r) => r[id].deg)) }]));
+    const compare = (rows) => {
+      const cells = rows.map((c) => Object.fromEntries(PLAN_IDS.map((id) => [id, { ...c[id], share: (100 * c[id].hot) / c[id].students }])));
+      return {
+        ...Object.fromEntries(["hot", "deg"].map((key) => [key, {
+          cutPct: Object.fromEntries(PLAN_IDS.slice(0, 3).map((id) => [id, spread(cells.map((c) => cutPct(c[id][key], c.shadebell[key])).filter((x) => x !== null))])),
+          record: record(cells, key),
+        }])),
+        // share of time hot: hot student-hours as a percentage of the student-hours each plan holds
+        share: { pct: Object.fromEntries(PLAN_IDS.map((id) => [id, spread(cells.map((c) => c[id].share))])), record: record(cells, "share") },
+      };
+    };
+    const total = (rows) => Object.fromEntries([...PLAN_IDS, "unguarded"].map((id) => [id, Object.fromEntries(["hot", "deg", "students"].map((k) => [k, sum(rows.map((r) => r[id][k]))]))]));
     out.worlds = {
       ranges: WORLD_RANGES, draws: plan.draws,
       sample: WORLD_LEVELS.flatMap((lv) => SAMPLE.map((schoolId) => {
@@ -234,16 +242,15 @@ export async function evaluate(plan, { workers = 4, log = () => {} } = {}) {
         };
       })),
     };
-    // An experiment, not the shipped planner: plan for a limit 1 °C lower, then score at the real limit.
-    const marginTasks = SAMPLE.flatMap((schoolId) => heatPlans(schoolId).map(({ date, margin }) => ({ kind: "rescore", schoolId, date, actualCut: true, assignments: margin })));
-    const marginRight = await run("C3 planning with a 1 °C margin", marginTasks);
-    out.margin = SAMPLE.map((schoolId) => {
-      const right = totalsByPlan(marginRight.filter((_, i) => marginTasks[i].schoolId === schoolId));
+    out.allowance = SAMPLE.map((schoolId) => {
       const pick = (lv) => worlds.map((rows, i) => ({ rows, t: worldTasks[i] })).filter(({ t }) => t.level === lv && t.schoolId === schoolId).map(({ rows }) => total(rows));
       const vsNormal = (cells, id) => Object.fromEntries(["hot", "deg"].map((k) => [k, spread(cells.map((c) => cutPct(c.normal[k], c[id][k])))]));
       return {
-        schoolId, planLimitC: MARGIN_LIMIT, modelRight: right.shadebell,
-        worlds: WORLD_LEVELS.map(({ id }) => ({ level: id, shipped: vsNormal(pick(id), "shadebell"), margin: vsNormal(pick(id), "margin"), marginFewerHot: pick(id).filter((c) => c.margin.hot < c.shadebell.hot).length })),
+        schoolId, modelRightWithout: totals(off.filter((_, i) => offTasks[i].schoolId === schoolId).map((x) => x.score)),
+        worlds: WORLD_LEVELS.map(({ id }) => {
+          const cells = pick(id);
+          return { level: id, shipped: vsNormal(cells, "shadebell"), without: vsNormal(cells, "unguarded"), shippedFewerHot: cells.filter((c) => c.shadebell.hot < c.unguarded.hot).length, draws: cells.length };
+        }),
       };
     });
     const genWorldDates = ["2024-04-29", "2024-04-30"];

@@ -1,6 +1,10 @@
 // What moves and why, lessons still too hot, and lessons that cannot be held.
 import { h, replace, clock, deg, heatStep, count } from "./dom.js";
 import { planName } from "./plans.js";
+import { checkPlan } from "../engine/planner.js";
+
+/** Rules the ShadeBell plan still breaks. Only possible when the timetable typed in was already broken. */
+export const brokenRules = ({ school, planId, shown, power }) => (planId === "shadebell" ? checkPlan(school, shown.plan, power).violations : []);
 
 export function showChanges(root, view, entries, { onMove, onPick }) {
   const { school, planId, shown } = view;
@@ -16,7 +20,7 @@ export function showChanges(root, view, entries, { onMove, onPick }) {
 
   const stop = (p) => h("span", { class: "stop" }, h("b", { class: `chip ${heatStep(p.feelsC, school.settings)}` }, deg(p.feelsC)), h("span", {}, `${clock(p.start)}, ${roomOf.get(p.roomId).name}`));
   const move = (e) => h("li", { class: "move" },
-    h("h4", {}, lessonOf.get(e.lessonId).subject),
+    h("h3", {}, lessonOf.get(e.lessonId).subject),
     h("p", { class: "path" }, stop(e.before), h("span", { class: "to" }, "to"), stop(e.after)),
     h("p", { class: "reason" }, e.reason));
 
@@ -31,23 +35,30 @@ export function showChanges(root, view, entries, { onMove, onPick }) {
         h("summary", {}, h("b", {}, c.name), h("span", {}, count(items.length, "move")), h("span", { class: "sum-hot" }, `too hot: ${normalHot.get(c.id)} before, ${nowHot(c.id)} now`)),
         h("ul", {}, items.map(move))))
       : h("div", { class: "nothing" },
-        h("p", {}, planId === "normal" ? "You are looking at the normal timetable, so nothing has moved." : "This plan moves no lessons. The normal timetable already works for this day."),
+        h("p", {}, planId === "normal" ? "You are looking at the normal timetable, so nothing has moved." : hotIds.size || lost.length ? "This plan moves no lessons. No better place was found within the rules." : "This plan moves no lessons. In the normal timetable no lesson is above the limit and none is lost."),
         planId === "normal" && (hotIds.size > 0 || lost.length > 0) && h("button", { type: "button", class: "primary", onclick: onMove }, "Move lessons")));
 
   const lostText = lost.length === 0 ? null : h("div", { class: "aside-block" },
     h("h3", {}, `${count(lost.length, "lesson")} not held`),
     planId === "short"
-      ? h("p", {}, "The short day ends before these lessons can start. They would need to be made up later.")
+      ? h("p", {}, `The short day ends before these lessons can finish${view.power.outage ? ", or the power cut stops them" : ""}. They would need to be made up later.`)
       : null,
     h("ul", { class: "facts" }, lost.slice(0, planId === "short" ? 6 : 30).map((e) => h("li", {}, h("b", {}, title(e)), planId === "short" ? ` at ${clock(e.before.start)}` : ` at ${clock(e.before.start)}. ${e.reason}`))),
     planId === "short" && lost.length > 6 && h("p", {}, `And ${lost.length - 6} more.`));
+
+  const broken = brokenRules(view);
+  const clashText = broken.length === 0 ? null : h("div", { class: "aside-block" },
+    h("h3", {}, `${count(broken.length, "problem")} left in this timetable`),
+    h("p", {}, "Your normal timetable has clashes or breaks a rule, and ShadeBell could not mend all of it. Fix these before you use the plan."),
+    h("ul", { class: "facts" }, broken.slice(0, 8).map((v) => h("li", {}, v.message))),
+    broken.length > 8 && h("p", {}, `And ${broken.length - 8} more.`));
 
   replace(root,
     h("div", { class: "head" },
       h("h2", {}, moved.length ? `${count(moved.length, "lesson")} ${moved.length === 1 ? "moves" : "move"}. Here is why.` : "Nothing has moved."),
       h("p", {}, `Shown: ${planName(planId, school)}. Reasons come from the heat estimate and from what would clash if the lesson stayed.`)),
     h("div", { class: "two" }, list,
-      h("div", { class: "aside" }, lostText,
+      h("div", { class: "aside" }, clashText, lostText,
         h("div", { class: "aside-block" },
           h("h3", {}, hot.length ? `${count(hot.length, "lesson")} still too hot` : "No lesson is above the limit"),
           h("p", {}, hot.length

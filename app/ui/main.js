@@ -66,21 +66,26 @@ function finding() {
   const now = day.get(planId), normal = day.get("normal"), total = s.lessons.length;
   const high = Math.round(Math.max(...weather.hourly.map((x) => x.tempC)));
   const fine = normal.hotLessons === 0 && normal.lostLessons === 0;
-  if (fine && (planId === "normal" || planId === "shadebell")) return `On a ${high} °C day, nothing needs to change.`;
-  if (planId === "short") return `The short day loses ${now.lostLessons} lessons${now.hotLessons ? ` and leaves ${now.hotLessons} too hot` : ""}.`;
-  if (planId === "earlier") return now.hotLessons ? `Starting at ${clock(s.settings.earliestStart)} leaves ${now.hotLessons} of ${total} lessons too hot.` : `Starting at ${clock(s.settings.earliestStart)} works on this day, but moves everyone.`;
+  const are = (n) => `${n} of ${count(total, "lesson")} ${n === 1 ? "is" : "are"}`;
+  if (fine && (planId === "normal" || planId === "shadebell")) return `On a ${high} °C day, no lesson is above the limit.`;
+  if (planId === "short") return `The short day ${now.lostLessons ? `loses ${count(now.lostLessons, "lesson")}` : "keeps every lesson"}${now.hotLessons ? ` and leaves ${now.hotLessons} too hot` : ""}.`;
+  if (planId === "earlier") {
+    const lost = now.lostLessons ? `, and ${now.lostLessons} without power` : "";
+    return now.hotLessons ? `Starting at ${clock(s.settings.earliestStart)} leaves ${now.hotLessons} of ${count(total, "lesson")} too hot${lost}.` : `Starting at ${clock(s.settings.earliestStart)} leaves no lesson above the limit${lost}, but moves everyone.`;
+  }
   if (planId === "normal") {
-    if (!now.hotLessons) return `The heat is fine. The power cut stops ${count(now.lostLessons, "lesson")}.`;
+    if (!now.hotLessons) return `No lesson is above the limit, but ${count(now.lostLessons, "lesson")} ${now.lostLessons === 1 ? "has" : "have"} no power.`;
     return now.lostLessons && power.outage
-      ? `${now.hotLessons} of ${total} lessons are too hot and ${now.lostLessons} lose power.`
-      : `On a ${high} °C day, ${now.hotLessons} of ${total} lessons are too hot.`;
+      ? `${are(now.hotLessons)} too hot and ${now.lostLessons} ${now.lostLessons === 1 ? "loses" : "lose"} power.`
+      : `On a ${high} °C day, ${are(now.hotLessons)} too hot.`;
   }
   const keptAll = now.lostLessons === 0;
+  if (!normal.hotLessons && now.hotLessons) return `${keptAll ? "Every lesson kept" : `${now.lostLessons} not held`}, but moving round the power cut leaves ${now.hotLessons} too hot.`;
   if (!normal.hotLessons) return keptAll ? "Every lesson runs, power cut or not." : `${count(now.lostLessons, "lesson")} still cannot run without power.`;
   if (!now.hotLessons) return keptAll ? "Every lesson kept, none above the limit." : `No lesson above the limit, ${now.lostLessons} not held.`;
   if (now.hotLessons >= normal.hotLessons) {
     const cut = Math.round(100 * (1 - now.score.degreeHours / Math.max(1, normal.score.degreeHours)));
-    return `${now.hotLessons} of ${total} lessons are still too hot${cut > 0 ? `, with ${cut}% less heat load` : ""}.`;
+    return `${are(now.hotLessons)} still too hot${cut > 0 ? `, with ${cut}% less heat load` : ""}.`;
   }
   return keptAll ? `Every lesson kept. ${now.hotLessons} too hot instead of ${normal.hotLessons}.` : `${now.hotLessons} too hot instead of ${normal.hotLessons}, ${now.lostLessons} not held.`;
 }
@@ -109,7 +114,7 @@ function drawToday() {
   const normal = day.get("normal"), now = day.get(planId);
   const calmDay = normal.hotLessons === 0 && normal.lostLessons === 0;
   byId("finding").textContent = finding();
-  byId("setting").textContent = `${s.name}${s.synthetic ? " (made up)" : ""}. ${weather.observed ? `Real Dhaka weather, ${longDate(weather.date)}${weather.id === HEAT.id ? ", the day a court shut schools" : ""}` : `Forecast for ${longDate(weather.date)}`}.`;
+  byId("setting").textContent = `${s.name}${s.synthetic ? " (made up)" : ""}. ${weather.observed ? `Real Dhaka weather, ${longDate(weather.date)}${weather.id === HEAT.id ? ", when a court ordered closure" : ""}` : `Forecast for ${longDate(weather.date)}`}.`;
   root.dataset.sky = now.hotLessons || normal.hotLessons ? "hot" : "mild";
   const go = byId("move"), back = byId("back");
   const hadFocus = document.activeElement === go || document.activeElement === back;
@@ -123,7 +128,7 @@ function drawToday() {
 
 function drawBelow() {
   const v = view();
-  showChanges(byId("changes-body"), v, entries, { onMove: () => { change({ planId: "shadebell" }); toBoard(); }, onPick: (id) => { toBoard(); pick(id); board.focus(id); } });
+  showChanges(byId("changes-body"), v, entries, { onMove: () => { toBoard(); change({ planId: "shadebell" }).then(() => { if (document.activeElement === document.body && !byId("back").hidden) byId("back").focus({ preventScroll: true }); }); }, onPick: (id) => { toBoard(); pick(id); board.focus(id); } });
   drawRooms();
   showWeather(v);
   showNotice(v);
@@ -157,6 +162,8 @@ async function change(patch, { animate = true } = {}) {
   if ("weather" in patch || "school" in patch) keep();
   drawControls();
   const next = dayPlans(state.school, state.weather, state.power);
+  // A big school takes seconds, and the page cannot answer until the plan is ready.
+  if (!next.ready("shadebell") && state.school.lessons.length > 100) byId("finding").textContent = "Trying many timetables. A big school can take a while.";
   // Planning takes about a third of a second, so let the pressed button show first.
   if (!next.ready(state.planId)) await nextFrame();
   if (mine !== ticket) return;

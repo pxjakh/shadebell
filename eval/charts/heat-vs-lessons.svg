@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'DejaVu Sans', sans-serif">
 <title id="t">Hot student-hours against lesson hours kept, four plans</title>
-<desc id="d">Average heat day: Normal timetable 757 hot student-hours, 96% of lesson hours kept; Start earlier, 06:45 499 hot student-hours, 100% of lesson hours kept; Short day, 08:00–11:30 258 hot student-hours, 50% of lesson hours kept; ShadeBell 150 hot student-hours, 100% of lesson hours kept. 30 April: Normal timetable 1,409 hot student-hours, 96% of lesson hours kept; Start earlier, 06:45 1,245 hot student-hours, 100% of lesson hours kept; Short day, 08:00–11:30 714 hot student-hours, 50% of lesson hours kept; ShadeBell 1,053 hot student-hours, 100% of lesson hours kept. Simulated.</desc>
+<desc id="d">Average heat day: Normal timetable 758 hot student-hours, 96% of lesson hours kept; Start earlier, 06:45 499 hot student-hours, 100% of lesson hours kept; Short day, 08:00–11:30 258 hot student-hours, 50% of lesson hours kept; ShadeBell 153 hot student-hours, 100% of lesson hours kept. 30 April: Normal timetable 1,409 hot student-hours, 96% of lesson hours kept; Start earlier, 06:45 1,245 hot student-hours, 100% of lesson hours kept; Short day, 08:00–11:30 714 hot student-hours, 50% of lesson hours kept; ShadeBell 1,053 hot student-hours, 100% of lesson hours kept. Simulated.</desc>
 <rect width="1000" height="560" fill="#ffffff"/>
 <text x="40.0" y="42.0" font-size="21" fill="#191919" text-anchor="start" font-weight="600" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ShadeBell keeps every lesson and cuts hot hours, but far less on the worst day</text>
 <text x="40.0" y="68.0" font-size="14" fill="#666666" text-anchor="start" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Hot student-hours a day (children × hours in lessons that feel like 39.4 °C or more) against lesson hours kept</text>
@@ -19,14 +19,14 @@
 <text x="313.8" y="490.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80%</text>
 <text x="430.8" y="490.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">100%</text>
 <text x="270.0" y="512.0" font-size="13" fill="#666666" text-anchor="middle" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Lesson hours kept</text>
-<circle cx="406.4" cy="308.5" r="7" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
-<text x="391.4" y="313.5" font-size="14" fill="#191919" text-anchor="end" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Normal timetable: 757</text>
+<circle cx="406.4" cy="308.3" r="7" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<text x="391.4" y="313.3" font-size="14" fill="#191919" text-anchor="end" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Normal timetable: 758</text>
 <circle cx="430.8" cy="363.5" r="7" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
 <text x="415.8" y="368.5" font-size="14" fill="#191919" text-anchor="end" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Start earlier, 06:45: 499</text>
 <circle cx="138.5" cy="414.9" r="7" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
 <text x="153.5" y="419.9" font-size="14" fill="#191919" text-anchor="start" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Short day, 08:00–11:30: 258</text>
-<circle cx="430.8" cy="438.0" r="9" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="415.8" y="443.0" font-size="15" fill="#191919" text-anchor="end" font-weight="600" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ShadeBell: 150</text>
+<circle cx="430.8" cy="437.5" r="9" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="415.8" y="442.5" font-size="15" fill="#191919" text-anchor="end" font-weight="600" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ShadeBell: 153</text>
 <text x="560.0" y="124.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Hottest-feeling day, 30 April 2024</text>
 <line x1="560.0" y1="470.0" x2="940.0" y2="470.0" stroke="#c2c2c2" stroke-width="1" />
 <text x="552.0" y="474.0" font-size="12" fill="#666666" text-anchor="end" font-weight="400" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text>

@@ -1,6 +1,7 @@
 // The sheet for the noticeboard and a short text for each class.
 import { h, replace, clock, longDate, deg } from "./dom.js";
 import { planName } from "./plans.js";
+import { brokenRules } from "./changes.js";
 
 export function classRows(view, classId) {
   const { school, shown } = view;
@@ -46,7 +47,7 @@ function sheet(view, cls) {
 export function createNotice(root, { onMove }) {
   let view = null, chosen = "";
   const pick = h("select", { id: "notice-class", onchange: () => { chosen = pick.value; render(); } });
-  const sheets = h("div", { class: "sheets" });
+  const sheets = h("div", { class: "sheets", tabindex: "0", role: "region", "aria-label": "Pages to print" });
   const text = h("textarea", { id: "sms", rows: "6", readonly: true });
   const said = h("p", { class: "hint", role: "status" });
   const lead = h("p", {});
@@ -81,7 +82,7 @@ export function createNotice(root, { onMove }) {
     const list = chosen === "all" ? school.classes : school.classes.filter((c) => c.id === chosen);
     replace(sheets, list.map((c) => sheet(view, c)));
     text.value = list.map((c) => smsFor(view, c)).join("\n\n");
-    lead.textContent = `${planName(planId, school)}. One large, black-and-white page for each class.`;
+    lead.textContent = `${planName(planId, school)}. One large, black-and-white page for each class.${brokenRules(view).length ? " Do not print yet: this timetable still has clashes or broken rules. See What changes." : ""}`;
     move.hidden = planId === "shadebell";
     said.textContent = "";
   }

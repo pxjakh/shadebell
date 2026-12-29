@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShadeBell: move the lesson, not the learning</title>
-<meta name="description" content="Moves lessons to cooler rooms and hours, so a school without air conditioning can stay open in a heatwave. Works offline.">
+<meta name="description" content="Moves lessons to cooler rooms and hours, so a school without air conditioning loses fewer lessons to heat. Works offline.">
 <meta name="theme-color" content="#0a3d31">
 
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzBkNGYzZiIvPjxjaXJjbGUgY3g9IjM2NiIgY3k9IjE1OCIgcj0iOTIiIGZpbGw9IiNmZmM0MmUiLz48cGF0aCBkPSJNMjU2IDExMmMtODQgMC0xMjggNjItMTI4IDE0NnY2MmwtMzQgNDZ2MjZoMzI0di0yNmwtMzQtNDZ2LTYyYzAtODQtNDQtMTQ2LTEyOC0xNDZaIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTI1NiAxMTJjODQgMCAxMjggNjIgMTI4IDE0NnY2MmwzNCA0NnYyNkgyNTZaIiBmaWxsPSIjY2ZlNWQzIi8+PHBhdGggZD0iTTIxMiA0MTJoODhhNDQgNDQgMCAwIDEtODggMFoiIGZpbGw9IiNmZmM0MmUiLz48cGF0aCBkPSJNMTUwIDM5MkMxNjAgMjgwIDIzMCAyMjAgMzQwIDIxNGMtNiAxMDQtNzggMTcwLTE5MCAxNzhaIiBmaWxsPSIjMTc3NTViIi8+PHBhdGggZD0iTTE1MCAzOTJDMjAwIDMyMCAyNjAgMjcwIDM0MCAyMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI5Ii8+PC9zdmc+Cg==" type="image/svg+xml">
@@ -21,25 +21,24 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.5 Seravek, "Gill Sans Nova", Calibri, Carlito, Ubuntu, "Noto Sans", sans-serif; overflow-x: clip; }
+body { overflow-wrap: break-word; margin: 0; background: var(--deep); color: var(--ink); font: 17px/1.5 Seravek, "Gill Sans Nova", Calibri, Carlito, Ubuntu, "Noto Sans", sans-serif; overflow-x: clip; }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; }
 h1, h2 { line-height: 1.05; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
 h2 { font-size: clamp(32px, 3vw, 44px); }
 h3 { font-size: 21px; line-height: 1.25; }
-h4 { font-size: 18px; }
 a { color: inherit; text-underline-offset: 3px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select, summary, input[type="checkbox"] { cursor: pointer; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid #1257c4; outline-offset: 2px; }
+:focus-visible, input[type="date"]:focus-within, input[type="time"]:focus-within { outline: 3px solid #1257c4; outline-offset: 2px; }
 .top :focus-visible, .today :focus-visible, .deep :focus-visible, .foot :focus-visible { outline-color: var(--sun); }
 .lesson:focus-visible, .detail :focus-visible, .as-table .scroll :focus-visible { outline-color: #1257c4 !important; }
 #board:focus { outline: none; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 8px; top: -80px; z-index: 50; background: var(--sun); color: var(--ink); padding: 12px 18px; border-radius: 6px; }
 .skip:focus { top: 8px; }
-.scroll { overflow-x: auto; }
+.scroll { position: relative; overflow-x: auto; }
 
 
 .h0 { background: var(--h0); color: var(--ink); }
@@ -76,7 +75,7 @@ button, select, summary, input[type="checkbox"] { cursor: pointer; }
 .hero { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 24px 48px; padding: clamp(12px, 1.9vh, 22px) 0 clamp(12px, 1.7vh, 20px); padding-right: min(23vw, 470px); }
 h1 { font-size: clamp(32px, 2.75vw, 52px); }
 .what { font-size: clamp(17px, .97vw, 19px); margin-top: 8px; }
-.setting { color: var(--pale); margin-top: 2px; }
+.hero .setting { color: var(--pale); margin-top: 2px; }
 .hero-text { flex: 1; }
 .hero-act { flex: none; }
 .hero-act button { min-width: 192px; }
@@ -151,6 +150,9 @@ h1 { font-size: clamp(32px, 2.75vw, 52px); }
 .l-main { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: baseline; }
 .l-deg { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; align-self: baseline; }
 .l-sub { grid-column: 1 / -1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by-class .lesson { padding: 0 6px; }
+.by-class .l-main { font-size: 14px; }
+.by-class .l-deg { font-size: 17px; }
 
 .hot::after { content: ""; position: absolute; right: 0; top: 0; border: 5.5px solid; border-color: #fff #fff transparent transparent; }
 .lost { background: repeating-linear-gradient(135deg, #eef1ee 0 6px, #dfe5e0 6px 12px); color: #33453c; box-shadow: inset 0 0 0 1.5px #7d8f85; z-index: 1; }
@@ -180,7 +182,7 @@ h1 { font-size: clamp(32px, 2.75vw, 52px); }
 .impact { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
 .metric { flex: 1; display: flex; flex-direction: column; }
 .metric + .metric { border-top: 1px solid #ffffff30; padding-top: 11px; }
-.metric h3 { font-size: 18px; font-weight: 400; }
+.metric h2 { font-size: 18px; font-weight: 400; line-height: 1.25; letter-spacing: 0; text-wrap: wrap; }
 .i-big { line-height: 1.05; margin: 2px 0 7px; }
 .i-big strong { font-size: clamp(34px, 2.6vw, 50px); letter-spacing: -.02em; }
 .i-unit { margin-left: 4px; color: var(--pale); font-size: 16px; }
@@ -241,6 +243,7 @@ table { border-collapse: collapse; }
 .sum-hot { margin-left: auto; color: var(--soft); }
 .moves ul { list-style: none; padding: 0 4px 14px 38px; }
 .move { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 2px 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.move h3 { font-size: 18px; line-height: 1.5; }
 .path { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .path .to { color: var(--soft); }
 .stop { display: inline-flex; gap: 8px; align-items: center; }
@@ -260,6 +263,7 @@ table { border-collapse: collapse; }
 .heat thead th { font-weight: 400; padding: 4px 2px; }
 .heat thead th:first-child { text-align: left; }
 .heat tbody th { text-align: left; line-height: 1.15; padding: 4px 14px 4px 0; min-width: 150px; font-weight: 400; }
+.heat tbody th { max-width: 260px; overflow-wrap: anywhere; }
 .heat tbody th b, .heat tbody th span { display: block; }
 .heat tbody th span { font-size: 14px; color: var(--soft); }
 .heat td { position: relative; text-align: center; height: 46px; min-width: 46px; font-weight: 700; font-size: 18px; border-radius: 3px; overflow: hidden; }
@@ -339,6 +343,7 @@ textarea { line-height: 1.4; resize: vertical; }
 
 .notice-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(28px, 5vw, 90px); align-items: start; }
 .notice-tools { display: grid; gap: 16px; justify-items: start; }
+.notice-tools > * { max-width: 100%; }
 .notice-tools textarea { margin-top: -10px; }
 .sheets { max-height: 900px; overflow-y: auto; display: grid; gap: 24px; background: var(--green); padding: clamp(14px, 3vw, 44px); border-radius: 8px; }
 .sheet { background: #fff; color: #000; padding: clamp(18px, 2.6vw, 40px); box-shadow: 0 6px 16px #04201966; }
@@ -349,6 +354,7 @@ textarea { line-height: 1.4; resize: vertical; }
 .sheet table { width: 100%; margin: 16px 0; font-size: 19px; }
 .sheet th { text-align: left; border-bottom: 3px solid #000; padding: 4px 8px 4px 0; }
 .sheet td { border-bottom: 1px solid #000; padding: 8px 8px 8px 0; vertical-align: top; line-height: 1.25; }
+.sheet td:not(.s-time) { overflow-wrap: anywhere; }
 .s-time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .s-room { font-weight: 700; }
 .s-was { display: block; font-size: 16px; }
@@ -368,7 +374,7 @@ textarea { line-height: 1.4; resize: vertical; }
   .stage { grid-template-columns: minmax(0, 1fr); }
   .impact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .metric + .metric { border: 0; padding: 0; }
-  .metric h3 { min-height: 2.5em; }
+  .metric h2 { min-height: 2.5em; }
   .detail { position: fixed; inset: auto 0 0 0; max-height: 62vh; z-index: 40; border-radius: 12px 12px 0 0; padding-inline: max(18px, calc(50vw - 330px)); }
   .hero { padding-right: 130px; }
   .scene svg { right: -300px; }
@@ -397,7 +403,7 @@ textarea { line-height: 1.4; resize: vertical; }
   .b-name b { font-size: 15px; white-space: normal; line-height: 1.1; }
   .b-name span { display: none; }
   .impact { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .metric h3 { min-height: 0; }
+  .metric h2 { min-height: 0; }
   .move { grid-template-columns: minmax(0, 1fr); }
   .reason { grid-column: 1; }
   .moves ul { padding-left: 4px; }
@@ -409,9 +415,16 @@ textarea { line-height: 1.4; resize: vertical; }
   .hotlist { max-height: none; }
   .days b, .days span { width: 100%; }
 }
+
+@media (max-height: 420px) { html { scroll-padding-top: 8px; } .top { position: static; } }
 @media (pointer: coarse) { .b-canvas { --rh: clamp(50px, calc((100vh - 448px) / var(--m)), 64px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
-@media (forced-colors: active) { .lesson, .heat td, .chip { border: 1px solid; } .seg [aria-pressed="true"], .days [aria-pressed="true"], .tabs [aria-pressed="true"] { outline: 3px solid Highlight; } .i-track i, .d-parts dd i { background: Highlight; forced-color-adjust: none; } }
+@media (forced-colors: active) { .lesson, .heat td, .chip { border: 1px solid; } .seg [aria-pressed="true"], .days [aria-pressed="true"], .tabs [aria-pressed="true"] { outline: 3px solid Highlight; } .i-track i, .d-parts dd i { background: Highlight; forced-color-adjust: none; }
+  .primary, .onfield, .plain-button, .seg button, .tabs button, .switch, .d-place { border: 1px solid; }
+  .switch i { border: 1px solid; } .switch i::after { left: 3px; top: 3px; background: ButtonText; forced-color-adjust: none; } .switch[aria-checked="true"] i { background: Highlight; forced-color-adjust: none; } .switch[aria-checked="true"] i::after { background: HighlightText; }
+  .b-cut { border: solid; border-width: 18px 1px 1px; }
+  .ramp i, .corner-key i { forced-color-adjust: none; border: 1px solid CanvasText; } .hot::after { forced-color-adjust: none; border-color: CanvasText CanvasText transparent transparent; }
+}
 
 </style>
 <style media="print">
@@ -460,13 +473,13 @@ body { background: #fff; color: #000; }
     </div>
     <div class="hero-text">
       <h1 id="finding">Which lessons are too hot today?</h1>
-      <p class="what">ShadeBell finds cooler rooms and hours, so a school without air conditioning can stay open.</p>
+      <p class="what">For schools without air conditioning: cooler rooms and hours, fewer lessons lost to heat.</p>
       <p class="setting" id="setting"></p>
     </div>
     <div class="hero-act">
       <button type="button" class="primary big" id="move" data-testid="move-lessons">Move lessons</button>
       <button type="button" class="onfield big" id="back" hidden>Put them back</button>
-      <p class="calm" id="calm" hidden>No lesson needs to move.</p>
+      <p class="calm" id="calm" hidden>ShadeBell moves nothing today.</p>
     </div>
   </div>
   <div class="frame">
@@ -532,10 +545,10 @@ body { background: #fff; color: #000; }
         <h3>How it works</h3>
         <ol>
           <li><b>Estimate each room.</b> Outdoor temperature and humidity, plus the building, the sun, body heat and fans, give a feels-like temperature for every room and hour.</li>
-          <li><b>Try many timetables.</b> No class, teacher or room is booked twice. Fixed lessons keep their time. Lessons that need electricity avoid the power cut.</li>
-          <li><b>Keep lessons first, then cut heat.</b> ShadeBell never drops a lesson to improve the heat score.</li>
+          <li><b>Try many timetables.</b> No class, teacher or room is booked twice, unless your own timetable already does that and it cannot be mended. Fixed lessons keep their time. Lessons that need electricity avoid the power cut.</li>
+          <li><b>Keep lessons first, then cut heat.</b> ShadeBell never drops a lesson to improve the heat score. On a hot day it also moves lessons that were only near the limit, because the estimate can be wrong.</li>
         </ol>
-        <p>The heat numbers use the US National Weather Service heat index. Weather is from <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database">NOAA observations</a> at Dhaka airport.</p>
+        <p>The heat numbers use the US National Weather Service heat index. The recorded days are <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database">NOAA observations</a> at Dhaka airport.</p>
       </div>
       <div>
         <h3>What it cannot tell you</h3>
@@ -2273,6 +2286,7 @@ __require("engine/heat.js"); const { "heatIndexC": heatIndexC, "rhFromDew": rhFr
   fanFullBelowC: 35,         // full fan benefit up to this air temperature
   fanZeroAtC: 38,            // no fan benefit from this air temperature up
   activityC: 3,              // added to feels-like for physical activity, °C
+  modelErrorC: 1.5,          // typical error of feels-like (standard deviation), used only by the planner
   roomTypes: {},             // per-type overrides, e.g. { "metal-roof": { roofGainC: 7 } }
 };
 
@@ -2394,11 +2408,15 @@ function meanOver(series, start, dur) {
       ? -p.fanMaxC * clamp((p.fanZeroAtC - airC) / (p.fanZeroAtC - p.fanFullBelowC), 0, 1) + 0
       : 0;
     const activityC = active ? p.activityC : 0;
+    // Rounded to 0.001 °C: Math.exp and Math.cos differ in the last bit between JavaScript engines,
+    // and every plan and score must come out the same in all of them.
+    const exact = f3 + fanC + activityC;
+    const feelsC = Math.round(exact * 1000) / 1000;
     return {
-      feelsC: f3 + fanC + activityC,
+      feelsC,
       airC, rh, fanOn,
       parts: {
-        outdoorC: f0, buildingC: f1 - f0, peopleC: f3 - f2,
+        outdoorC: f0 + (feelsC - exact), buildingC: f1 - f0, peopleC: f3 - f2,
         fanC, activityC, calibrationC: f2 - f1,
       },
     };
@@ -2482,7 +2500,7 @@ __require("engine/roomModel.js"); const { "dayModel": dayModel, "inOutage": inOu
 __modules["engine/planner.js"] = function (__export, __require) {
 "use strict";
 __export({ "slotGrid": () => slotGrid, "normalPlan": () => normalPlan, "earlierPlan": () => earlierPlan, "shortDayPlan": () => shortDayPlan, "checkPlan": () => checkPlan, "PLANNER_WEIGHTS": () => PLANNER_WEIGHTS, "planDay": () => planDay });
-__require("engine/roomModel.js"); __require("engine/metrics.js"); const { "dayModel": dayModel } = __require("engine/roomModel.js"); const { "hasPowerFor": hasPowerFor } = __require("engine/metrics.js");
+__require("engine/roomModel.js"); __require("engine/metrics.js"); const { "dayModel": dayModel, "mergeParams": mergeParams } = __require("engine/roomModel.js"); const { "hasPowerFor": hasPowerFor } = __require("engine/metrics.js");
 // Builds the baseline plans and the ShadeBell plan, and checks any plan against the hard rules.
 // docs/MODEL.md describes the search in plain English.
 
@@ -2640,8 +2658,9 @@ const firstStart = (school) => Math.min(...school.lessons.map((l) => l.start));
 
 /** Soft costs, in student-hours × °C above the limit. 30 is about one class of 40, 1 °C, one lesson. */
  const PLANNER_WEIGHTS = {
-  classHotSquared: 2,   // per class: (hot hours)^2, spreads heat between classes
-  worstClassHot: 10,    // per hot hour of the worst-off class
+  chanceHot: 10,        // per student-hour × the chance that it is hot, given MODEL_PARAMS.modelErrorC
+  classHotSquared: 2,   // per class: (expected hot hours)^2, spreads heat between classes
+  worstClassHot: 10,    // per expected hot hour of the worst-off class
   timeChangeC: 1,       // a new time must be worth this many °C to the class (× its student-hours)
   roomChangeC: 0.5,     // a new room must be worth this many °C to the class (× its student-hours)
   earlierFirst: 1.5,    // per slot a class starts before its normal first lesson
@@ -2654,6 +2673,22 @@ const firstStart = (school) => Math.min(...school.lessons.map((l) => l.start));
 const RANK = { violation: 1e13, lost: 1e11, hot: 1e6 };
 // Gentler prices used while annealing, so the search can pass through worse plans.
 const ANNEAL = { violation: 400, lost: 1e11, hot: 10 };
+
+/** e^x from + × ÷ only, so that every JavaScript engine returns the same bits. Used for x <= 0. */
+function expSame(x) {
+  if (x < -40) return 0;
+  const y = x / 1024;
+  let e = 1 + y * (1 + (y / 2) * (1 + (y / 3) * (1 + (y / 4) * (1 + y / 5))));
+  for (let n = 0; n < 10; n++) e *= e;
+  return e;
+}
+
+/** Chance that a lesson `over` °C above the limit is truly hot, for a logistic error with this spread. */
+function chanceHot(over, sigmaC) {
+  if (!(sigmaC > 0)) return over >= 0 ? 1 : 0;
+  const e = expSame(-Math.abs(over) / (sigmaC * 0.5513288954217921)); // √3 / π
+  return over >= 0 ? 1 / (1 + e) : e / (1 + e);
+}
 
 function seededRandom(seed) { // mulberry32
   let a = seed >>> 0;
@@ -2668,6 +2703,7 @@ function seededRandom(seed) { // mulberry32
  function planDay(school, weather, power, opts = {}) {
   const { seed = 1, params } = opts;
   const { periodMin, maxRun, maxGap, hotLimitC } = school.settings;
+  const { modelErrorC } = mergeParams(params);
   const W = PLANNER_WEIGHTS;
   const hours = periodMin / 60;
   const grid = slotGrid(school);
@@ -2688,8 +2724,10 @@ function seededRandom(seed) { // mulberry32
   const homeRoom = Int32Array.from(lessons, (l) => roomIndex.get(l.roomId) ?? -1);
 
   const allowed = new Uint8Array(L * S * R);
-  const hotAt = new Float64Array(L * S * R);   // hot student-hours
-  const softAt = new Float64Array(L * S * R);  // degree-hours plus the price of moving
+  const hotAt = new Float64Array(L * S * R);     // hot student-hours if the model is right
+  const chanceAt = new Float64Array(L * S * R);  // chance of being hot, allowing for model error
+  const riskAt = new Float64Array(L * S * R);    // degree-hours, plus the price of that chance
+  const softAt = new Float64Array(L * S * R);    // riskAt plus the price of moving
   const rankAt = new Float64Array(L * S * R);
   const at = (i, s, r) => (i * S + s) * R + r;
   const options = lessons.map(() => []);       // allowed [slot, room] pairs, coolest first
@@ -2697,7 +2735,7 @@ function seededRandom(seed) { // mulberry32
 
   const model = dayModel(weather, power, params);
   const feelsCache = new Map();
-  lessons.forEach((l, i) => {
+  const feelsOf = lessons.map((l, i) => {
     const size = classes[cls[i]].size;
     const key = `${size}|${!!l.active}`;
     let feels = feelsCache.get(key);
@@ -2708,14 +2746,21 @@ function seededRandom(seed) { // mulberry32
       }
       feelsCache.set(key, feels);
     }
+    return feels;
+  });
+  const feelsAtHome = (i) => (homeSlot[i] >= 0 && homeRoom[i] >= 0 ? feelsOf[i][homeSlot[i] * R + homeRoom[i]] : Infinity);
+  // On a day with no hot lesson in the normal timetable, only a power cut is a reason to move anything.
+  const sigmaC = lessons.some((_, i) => feelsAtHome(i) >= hotLimitC) ? modelErrorC : 0;
+  lessons.forEach((l, i) => {
+    const size = classes[cls[i]].size, feels = feelsOf[i];
     for (let s = 0; s < S; s++) {
       let any = false;
       for (let r = 0; r < R; r++) {
-        const k = at(i, s, r), over = feels[s * R + r] - hotLimitC;
-        if (over >= 0) {
-          hotAt[k] = size * hours;
-          softAt[k] = size * hours * over;
-        }
+        const k = at(i, s, r), over = feels[s * R + r] - hotLimitC, sh = size * hours;
+        if (over >= 0) hotAt[k] = sh;
+        chanceAt[k] = chanceHot(over, sigmaC);
+        riskAt[k] = sh * (Math.max(0, over) + (sigmaC > 0 ? W.chanceHot * chanceAt[k] : 0));
+        softAt[k] = riskAt[k];
         if (s !== homeSlot[i]) softAt[k] += W.timeChangeC * size * hours;
         if (r !== homeRoom[i]) softAt[k] += W.roomChangeC * size * hours;
         rankAt[k] = ANNEAL.hot * hotAt[k] + softAt[k];
@@ -2777,7 +2822,7 @@ function seededRandom(seed) { // mulberry32
       const k = at(i, slot[i], room[i]);
       hot += hotAt[k];
       soft += softAt[k];
-      if (hotAt[k] > 0) hotLessons++;
+      hotLessons += chanceAt[k];
     }
     let bad = 0, excused = 0, first = -1, last = -1, count = 0, run = 0;
     let free = 0, tooLong = 0, strictFree = 0; // free slots since the last lesson
@@ -2951,13 +2996,13 @@ function seededRandom(seed) { // mulberry32
 
   // --- Simulated annealing -----------------------------------------------------------------------
   const badness = (i) => rankAt[at(i, slot[i], room[i])];
-  const anneal = (steps, hotStart, hotEnd) => {
+  const anneal = (steps, tempEnd, fall) => {
     const movable = [];
     for (let i = 0; i < L; i++) if (slot[i] >= 0) movable.push(i);
     if (!movable.length) return;
     let energy = total(ANNEAL), rankFloor = bestRank;
-    const cool = Math.pow(hotEnd / hotStart, 1 / steps);
-    let temp = hotStart;
+    const cool = expSame(-fall / steps);
+    let temp = tempEnd / expSame(-fall);
     for (let n = 0; n < steps; n++, temp *= cool) {
       iterations++;
       let i = movable[pick(movable.length)];
@@ -2983,7 +3028,7 @@ function seededRandom(seed) { // mulberry32
       if (!ready || !apply()) continue;
       const next = total(ANNEAL);
       const delta = next - energy;
-      if (delta <= 0 || random() < Math.exp(-delta / temp)) {
+      if (delta <= 0 || random() < expSame(-delta / temp)) {
         energy = next;
         if (total(RANK) < rankFloor) { keepIfBest(); rankFloor = bestRank; }
       } else {
@@ -3068,7 +3113,7 @@ function seededRandom(seed) { // mulberry32
       const s0 = slot.slice(), r0 = room.slice();
       if (insert(i, Infinity)) {
         scoreAll();
-        anneal(8000, 200, 5);
+        anneal(8000, 5, 3.7);
         if (bestSlot[i] >= 0) { loadBest(); rescued = true; } else load(s0, r0);
       } else scoreAll();
     }
@@ -3087,23 +3132,28 @@ function seededRandom(seed) { // mulberry32
   loadBest();
 
   const budget = opts.iterations ?? Math.min(300000, 3500 * L);
+  // No move can pay for itself if all the heat risk together is worth less than one change of room.
   const worthSearching = () => {
-    let any = 0;
-    for (let c = 0; c < C; c++) any += cHot[c] + cBad[c];
-    return any > 0;
+    let risk = 0, bad = 0, smallest = Infinity;
+    for (let i = 0; i < L; i++) {
+      if (slot[i] >= 0) risk += riskAt[at(i, slot[i], room[i])];
+      smallest = Math.min(smallest, classes[cls[i]].size);
+    }
+    for (let c = 0; c < C; c++) bad += cBad[c];
+    return bad > 0 || risk > W.roomChangeC * smallest * hours;
   };
   const rounds = 5;
   if (worthSearching() && budget > 0) {
     for (let n = 0; n < rounds; n++) {
       loadBest();
-      anneal(Math.ceil(budget / rounds), n === 0 ? 400 : 250, 1.5);
+      anneal(Math.ceil(budget / rounds), 1.5, n === 0 ? 5.6 : 5.1);
       loadBest();
       polish();
     }
     loadBest();
     if (rescueLost()) {
       loadBest();
-      anneal(Math.ceil(budget / rounds), 150, 1.5);
+      anneal(Math.ceil(budget / rounds), 1.5, 4.6);
     }
   }
   loadBest();
@@ -3126,7 +3176,7 @@ function seededRandom(seed) { // mulberry32
 __modules["engine/explain.js"] = function (__export, __require) {
 "use strict";
 __export({ "explainMoves": () => explainMoves });
-__require("engine/roomModel.js"); __require("engine/metrics.js"); __require("engine/planner.js"); const { "dayModel": dayModel, "inOutage": inOutage, "ROOM_TYPES": ROOM_TYPES } = __require("engine/roomModel.js"); const { "hasPowerFor": hasPowerFor } = __require("engine/metrics.js"); const { "checkPlan": checkPlan } = __require("engine/planner.js");
+__require("engine/roomModel.js"); __require("engine/metrics.js"); __require("engine/planner.js"); const { "dayModel": dayModel, "inOutage": inOutage, "mergeParams": mergeParams, "ROOM_TYPES": ROOM_TYPES } = __require("engine/roomModel.js"); const { "hasPowerFor": hasPowerFor } = __require("engine/metrics.js"); const { "checkPlan": checkPlan } = __require("engine/planner.js");
 // Turns a plan into short sentences for a head teacher.
 // Reasons are worked out from the heat model and by asking checkPlan() what would break if the
 // lesson stayed where it was; nothing here is a guess about what the search was "thinking".
@@ -3300,8 +3350,13 @@ const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", 
       const by = Math.abs(plan.dayShiftMin);
       sentences.push(`The whole school day moves ${by} minutes ${plan.dayShiftMin < 0 ? "earlier" : "later"}.`);
     }
-    // "Useful" means cooler in a way that matters: the lesson was at or over the limit before.
-    const useful = change <= -0.5 && home.feelsC >= hotLimitC;
+    // "Useful" means cooler in a way that matters: the lesson was over the limit, or too near it to be sure.
+    const under = hotLimitC - home.feelsC;
+    const near = under > 0 && under <= 2 * mergeParams(opts.params).modelErrorC;
+    const useful = change <= -0.5 && (under <= 0 || near);
+    if (useful && near && homeWorks && !plan.dayShiftMin) {
+      sentences.push(`Its normal place is only ${deg1(under)} under the limit, too close to rely on.`);
+    }
     if (change <= -0.5) {
       const causes = whyCooler(home, now);
       if (causes.length) sentences.push(`It feels cooler because ${causes.join(", and ")}.`);
@@ -3335,7 +3390,7 @@ const listWords = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", 
 };
 __modules["ui/dom.js"] = function (__export, __require) {
 "use strict";
-__export({ "add": () => add, "h": () => h, "svg": () => svg, "byId": () => byId, "replace": () => replace, "clock": () => clock, "whole": () => whole, "hours": () => hours, "deg": () => deg, "deg1": () => deg1, "signed": () => signed, "count": () => count, "shortClass": () => shortClass, "shortSubject": () => shortSubject, "longDate": () => longDate, "calm": () => calm, "nextFrame": () => nextFrame, "wait": () => wait, "heatStep": () => heatStep, "download": () => download });
+__export({ "add": () => add, "h": () => h, "svg": () => svg, "keepFocus": () => keepFocus, "byId": () => byId, "replace": () => replace, "clock": () => clock, "whole": () => whole, "hours": () => hours, "deg": () => deg, "deg1": () => deg1, "signed": () => signed, "count": () => count, "shortClass": () => shortClass, "longDate": () => longDate, "calm": () => calm, "nextFrame": () => nextFrame, "wait": () => wait, "heatStep": () => heatStep, "download": () => download });
 
 // Small DOM and wording helpers. Text always goes in as text nodes, never as markup.
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -3363,6 +3418,21 @@ function fill(node, props, children) {
 
  const h = (tag, props, ...children) => fill(document.createElement(tag), props, children);
  const svg = (tag, props, ...children) => fill(document.createElementNS(SVG_NS, tag), props, children);
+/**
+ * Redraws part of the page without losing the keyboard. Focus goes back to the same control, or to
+ * the one now in its place if that control is gone.
+ */
+ function keepFocus(root, redraw) {
+  const held = document.activeElement;
+  if (!root.contains(held) || held === root) return redraw();
+  const all = () => [...root.querySelectorAll("button, input, select, textarea, summary, a[href]")].filter((e) => !e.disabled && !e.hidden);
+  const nameOf = (e) => e.id || e.dataset.path || e.getAttribute("aria-label") || e.textContent;
+  const name = nameOf(held), before = all(), index = before.indexOf(held);
+  redraw();
+  if (root.contains(document.activeElement)) return;
+  const now = all();
+  (now.find((e) => e.tagName === held.tagName && nameOf(e) === name) ?? now[Math.min(Math.max(index, 0), now.length - 1)])?.focus({ preventScroll: true });
+}
  const byId = (id) => document.getElementById(id);
  const replace = (node, ...children) => { node.replaceChildren(); return add(node, children); };
 
@@ -3377,12 +3447,6 @@ function fill(node, props, children) {
 };
  const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
  const shortClass = (name) => name.replace(/^(class|grade|year)\s+(?=\S)/i, "");
-/** "Physical Education" -> "Physical E.", for places with room for about twelve letters. */
- const shortSubject = (name) => {
-  const words = name.split(" ");
-  if (name.length <= 11 || words.length < 2) return name;
-  return `${words.slice(0, -1).join(" ")} ${words.at(-1)[0] ?? ""}.`;
-};
  const longDate = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -3955,7 +4019,7 @@ const KEY = "shadebell.v1";
     if (!raw) return { saved: null, problem: "" };
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== "object") throw new Error("not an object");
-    if (saved.school && !validateSchool(saved.school).ok) {
+    if (saved.school !== undefined && saved.school !== null && !validateSchool(saved.school).ok) {
       return { saved: { ...saved, school: null }, problem: "The school saved on this device could not be read, so a sample is shown." };
     }
     return { saved, problem: "" };
@@ -3977,7 +4041,7 @@ const KEY = "shadebell.v1";
 __modules["ui/board.js"] = function (__export, __require) {
 "use strict";
 __export({ "outsideFeels": () => outsideFeels, "createBoard": () => createBoard, "boardTable": () => boardTable });
-__require("ui/dom.js"); __require("engine/roomModel.js"); __require("engine/planner.js"); const { "h": h, "clock": clock, "deg": deg, "deg1": deg1, "heatStep": heatStep, "shortClass": shortClass, "shortSubject": shortSubject, "replace": replace, "calm": calm } = __require("ui/dom.js"); const { "feelsLike": feelsLike } = __require("engine/roomModel.js"); const { "slotGrid": slotGrid } = __require("engine/planner.js");
+__require("ui/dom.js"); __require("engine/roomModel.js"); __require("engine/planner.js"); const { "h": h, "clock": clock, "deg": deg, "deg1": deg1, "heatStep": heatStep, "shortClass": shortClass, "replace": replace, "calm": calm } = __require("ui/dom.js"); const { "feelsLike": feelsLike } = __require("engine/roomModel.js"); const { "slotGrid": slotGrid } = __require("engine/planner.js");
 // The timetable board. Each lesson keeps its own element, so a new plan makes it glide to its new place.
 
 
@@ -4133,14 +4197,16 @@ const OUTSIDE = { id: "outside", type: "outdoor-shade", kind: "outdoor", vent: "
       block.className = `lesson ${cell.held ? step : "lost"}${cell.hot ? " hot" : ""}${moving ? " moving" : ""}${lesson.id === selected ? " chosen" : ""}`;
       block.style.setProperty("--d", `${delay}ms`);
       setPlace(block, p);
-      const main = rowMode === "rooms" ? shortClass(cls.name) : shortSubject(lesson.subject);
-      const sub = rowMode === "rooms" ? shortSubject(lesson.subject) : room.name;
+      const mark = cell.held ? deg(cell.feelsC) : "off", hoursText = `${clock(cell.start)} to ${clock(cell.start + shape.periodMin)}`;
+      const main = rowMode === "rooms" ? shortClass(cls.name) : lesson.subject;
+      const sub = rowMode === "rooms" ? lesson.subject : room.name;
       replace(block,
-        h("b", { class: "l-main" }, main),
-        h("span", { class: "l-deg" }, cell.held ? deg(cell.feelsC) : "off"),
+        h("b", { class: "l-main" }, main), " ",
+        h("span", { class: "l-deg" }, mark), " ",
         h("span", { class: "l-sub" }, sub));
-      block.setAttribute("aria-label", `${cls.name}, ${lesson.subject}, ${clock(cell.start)} to ${clock(cell.start + shape.periodMin)}, ${room.name}. ${
-        cell.held ? `Estimated to feel like ${deg1(cell.feelsC)}, ${cell.hot ? "above" : "below"} the limit.` : "Not held in this plan."}`);
+      // The name starts with the words on the block, in the same order, so that voice control can find it.
+      block.setAttribute("aria-label", `${cls.name}, ${(rowMode === "rooms" ? [mark, lesson.subject, hoursText, room.name] : [lesson.subject, mark, room.name, hoursText]).join(", ")}. ${
+        cell.held ? `Estimated to feel like ${deg1(cell.feelsC)}, ${cell.hot ? "at or above" : "below"} the limit.` : "Not held in this plan."}`);
       block.setAttribute("aria-expanded", String(lesson.id === selected));
       block.title = `${cls.name} ${lesson.subject}, ${room.name}, ${clock(cell.start)}`;
     }
@@ -4233,7 +4299,7 @@ const METRICS = [
       const bar = h("i", { class: "at-once" }), value = h("b"), name = h("span", { class: "i-name" });
       return { id, bar, value, name, node: h("li", {}, name, value, h("span", { class: "i-track", "aria-hidden": "true" }, bar)) };
     });
-    return { m, big, unit, rows, node: h("section", { class: "metric" }, h("h3", {}, m.title), h("p", { class: "i-big" }, big, unit), h("ul", { class: "i-rows" }, rows.map((r) => r.node))) };
+    return { m, big, unit, rows, node: h("section", { class: "metric" }, h("h2", {}, m.title), h("p", { class: "i-big" }, big, unit), h("ul", { class: "i-rows" }, rows.map((r) => r.node))) };
   });
   replace(root, parts.map((p) => p.node));
 
@@ -4329,11 +4395,15 @@ const PARTS = [
 };
 __modules["ui/changes.js"] = function (__export, __require) {
 "use strict";
-__export({ "showChanges": () => showChanges });
-__require("ui/dom.js"); __require("ui/plans.js"); const { "h": h, "replace": replace, "clock": clock, "deg": deg, "heatStep": heatStep, "count": count } = __require("ui/dom.js"); const { "planName": planName } = __require("ui/plans.js");
+__export({ "brokenRules": () => brokenRules, "showChanges": () => showChanges });
+__require("ui/dom.js"); __require("ui/plans.js"); __require("engine/planner.js"); const { "h": h, "replace": replace, "clock": clock, "deg": deg, "heatStep": heatStep, "count": count } = __require("ui/dom.js"); const { "planName": planName } = __require("ui/plans.js"); const { "checkPlan": checkPlan } = __require("engine/planner.js");
 // What moves and why, lessons still too hot, and lessons that cannot be held.
 
 
+
+
+/** Rules the ShadeBell plan still breaks. Only possible when the timetable typed in was already broken. */
+ const brokenRules = ({ school, planId, shown, power }) => (planId === "shadebell" ? checkPlan(school, shown.plan, power).violations : []);
 
  function showChanges(root, view, entries, { onMove, onPick }) {
   const { school, planId, shown } = view;
@@ -4349,7 +4419,7 @@ __require("ui/dom.js"); __require("ui/plans.js"); const { "h": h, "replace": rep
 
   const stop = (p) => h("span", { class: "stop" }, h("b", { class: `chip ${heatStep(p.feelsC, school.settings)}` }, deg(p.feelsC)), h("span", {}, `${clock(p.start)}, ${roomOf.get(p.roomId).name}`));
   const move = (e) => h("li", { class: "move" },
-    h("h4", {}, lessonOf.get(e.lessonId).subject),
+    h("h3", {}, lessonOf.get(e.lessonId).subject),
     h("p", { class: "path" }, stop(e.before), h("span", { class: "to" }, "to"), stop(e.after)),
     h("p", { class: "reason" }, e.reason));
 
@@ -4364,23 +4434,30 @@ __require("ui/dom.js"); __require("ui/plans.js"); const { "h": h, "replace": rep
         h("summary", {}, h("b", {}, c.name), h("span", {}, count(items.length, "move")), h("span", { class: "sum-hot" }, `too hot: ${normalHot.get(c.id)} before, ${nowHot(c.id)} now`)),
         h("ul", {}, items.map(move))))
       : h("div", { class: "nothing" },
-        h("p", {}, planId === "normal" ? "You are looking at the normal timetable, so nothing has moved." : "This plan moves no lessons. The normal timetable already works for this day."),
+        h("p", {}, planId === "normal" ? "You are looking at the normal timetable, so nothing has moved." : hotIds.size || lost.length ? "This plan moves no lessons. No better place was found within the rules." : "This plan moves no lessons. In the normal timetable no lesson is above the limit and none is lost."),
         planId === "normal" && (hotIds.size > 0 || lost.length > 0) && h("button", { type: "button", class: "primary", onclick: onMove }, "Move lessons")));
 
   const lostText = lost.length === 0 ? null : h("div", { class: "aside-block" },
     h("h3", {}, `${count(lost.length, "lesson")} not held`),
     planId === "short"
-      ? h("p", {}, "The short day ends before these lessons can start. They would need to be made up later.")
+      ? h("p", {}, `The short day ends before these lessons can finish${view.power.outage ? ", or the power cut stops them" : ""}. They would need to be made up later.`)
       : null,
     h("ul", { class: "facts" }, lost.slice(0, planId === "short" ? 6 : 30).map((e) => h("li", {}, h("b", {}, title(e)), planId === "short" ? ` at ${clock(e.before.start)}` : ` at ${clock(e.before.start)}. ${e.reason}`))),
     planId === "short" && lost.length > 6 && h("p", {}, `And ${lost.length - 6} more.`));
+
+  const broken = brokenRules(view);
+  const clashText = broken.length === 0 ? null : h("div", { class: "aside-block" },
+    h("h3", {}, `${count(broken.length, "problem")} left in this timetable`),
+    h("p", {}, "Your normal timetable has clashes or breaks a rule, and ShadeBell could not mend all of it. Fix these before you use the plan."),
+    h("ul", { class: "facts" }, broken.slice(0, 8).map((v) => h("li", {}, v.message))),
+    broken.length > 8 && h("p", {}, `And ${broken.length - 8} more.`));
 
   replace(root,
     h("div", { class: "head" },
       h("h2", {}, moved.length ? `${count(moved.length, "lesson")} ${moved.length === 1 ? "moves" : "move"}. Here is why.` : "Nothing has moved."),
       h("p", {}, `Shown: ${planName(planId, school)}. Reasons come from the heat estimate and from what would clash if the lesson stayed.`)),
     h("div", { class: "two" }, list,
-      h("div", { class: "aside" }, lostText,
+      h("div", { class: "aside" }, clashText, lostText,
         h("div", { class: "aside-block" },
           h("h3", {}, hot.length ? `${count(hot.length, "lesson")} still too hot` : "No lesson is above the limit"),
           h("p", {}, hot.length
@@ -4435,7 +4512,7 @@ __require("ui/dom.js"); __require("engine/roomModel.js"); __require("engine/plan
 __modules["ui/weather.js"] = function (__export, __require) {
 "use strict";
 __export({ "createWeather": () => createWeather, "usable": () => usable });
-__require("ui/dom.js"); __require("engine/weather.js"); __require("engine/validate.js"); __require("engine/heat.js"); __require("data/index.js"); const { "h": h, "svg": svg, "replace": replace, "clock": clock, "deg": deg, "longDate": longDate, "byId": byId } = __require("ui/dom.js"); const { "weatherFromHighLow": weatherFromHighLow } = __require("engine/weather.js"); const { "validateWeather": validateWeather } = __require("engine/validate.js"); const { "heatIndexC": heatIndexC, "rhFromDew": rhFromDew } = __require("engine/heat.js"); const { "ALL_DAYS": ALL_DAYS, "WEATHERS": WEATHERS } = __require("data/index.js");
+__require("ui/dom.js"); __require("engine/weather.js"); __require("engine/validate.js"); __require("engine/heat.js"); __require("data/index.js"); const { "h": h, "svg": svg, "replace": replace, "clock": clock, "deg": deg, "longDate": longDate, "byId": byId, "keepFocus": keepFocus } = __require("ui/dom.js"); const { "weatherFromHighLow": weatherFromHighLow } = __require("engine/weather.js"); const { "validateWeather": validateWeather } = __require("engine/validate.js"); const { "heatIndexC": heatIndexC, "rhFromDew": rhFromDew } = __require("engine/heat.js"); const { "ALL_DAYS": ALL_DAYS, "WEATHERS": WEATHERS } = __require("data/index.js");
 // Choosing a day: observed Dhaka days, or a forecast typed in from the radio.
 
 
@@ -4549,12 +4626,12 @@ const DHAKA = { latDeg: 23.8, lonDeg: 90.4, utcOffsetH: 6 };
   return function show(next) {
     view = next;
     const { weather } = view;
-    replace(choices, WEATHERS.map((w) => {
+    keepFocus(choices, () => replace(choices, WEATHERS.map((w) => {
       const [name, date] = w.label.split(/ \((?=\d)/);
       const peak = Math.max(...w.weather.hourly.map(feelsAt));
       return h("button", { type: "button", "aria-pressed": String(w.id === weather.id), onclick: () => onWeather(w.weather) },
         h("b", {}, DAY_NAMES[w.id] ?? name), h("span", {}, `${date.replace(")", "")}, outdoors feels up to ${deg(peak)}`));
-    }));
+    })));
     all.value = ALL_DAYS.some((d) => d.id === weather.id) ? weather.id : "";
     draw();
   };
@@ -4823,7 +4900,7 @@ function tableFromCsv(table, csv) {
 __modules["ui/school.js"] = function (__export, __require) {
 "use strict";
 __export({ "createSchool": () => createSchool });
-__require("ui/dom.js"); __require("engine/validate.js"); __require("engine/roomModel.js"); __require("engine/planner.js"); __require("data/io.js"); __require("data/index.js"); const { "h": h, "replace": replace, "clock": clock, "count": count, "download": download, "deg1": deg1 } = __require("ui/dom.js"); const { "validateSchool": validateSchool } = __require("engine/validate.js"); const { "roomAirSeries": roomAirSeries, "ROOM_TYPES": ROOM_TYPES, "STEP_MIN": STEP_MIN } = __require("engine/roomModel.js"); const { "slotGrid": slotGrid } = __require("engine/planner.js"); const { "schoolToJson": schoolToJson, "schoolFromJson": schoolFromJson, "importCsv": importCsv, "roomsToCsv": roomsToCsv, "classesToCsv": classesToCsv, "teachersToCsv": teachersToCsv, "lessonsToCsv": lessonsToCsv } = __require("data/io.js"); const { "SCHOOLS": SCHOOLS } = __require("data/index.js");
+__require("ui/dom.js"); __require("engine/validate.js"); __require("engine/roomModel.js"); __require("engine/planner.js"); __require("data/io.js"); __require("data/index.js"); const { "h": h, "replace": replace, "clock": clock, "count": count, "download": download, "deg1": deg1, "keepFocus": keepFocus } = __require("ui/dom.js"); const { "validateSchool": validateSchool } = __require("engine/validate.js"); const { "roomAirSeries": roomAirSeries, "ROOM_TYPES": ROOM_TYPES, "STEP_MIN": STEP_MIN } = __require("engine/roomModel.js"); const { "slotGrid": slotGrid } = __require("engine/planner.js"); const { "schoolToJson": schoolToJson, "schoolFromJson": schoolFromJson, "importCsv": importCsv, "roomsToCsv": roomsToCsv, "classesToCsv": classesToCsv, "teachersToCsv": teachersToCsv, "lessonsToCsv": lessonsToCsv } = __require("data/io.js"); const { "SCHOOLS": SCHOOLS } = __require("data/index.js");
 // Editing the school. Every change is checked; the plan only ever uses a school that passed the check.
 
 
@@ -4836,6 +4913,12 @@ const TABS = [["rooms", "Rooms"], ["classes", "Classes"], ["teachers", "Teachers
 const TO_CSV = { rooms: roomsToCsv, classes: classesToCsv, teachers: teachersToCsv, lessons: lessonsToCsv };
 const KINDS = [["classroom", "Classroom"], ["lab", "Lab"], ["hall", "Hall"], ["outdoor", "Outdoors"]];
 const VENTS = [["low", "Closed windows"], ["medium", "Some open"], ["high", "Wide open"]];
+/** An empty box is stored as null; say so in words a person would use. */
+const inspect = (school) => {
+  const found = validateSchool(school);
+  for (const e of found.errors) e.message = e.message.replace(/ must be (a number|text), but found null\.$/, " is empty.");
+  return found;
+};
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
  function createSchool(root, { onSchool, onSample, getWeather }) {
@@ -4908,7 +4991,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
     if (redraw) render();
   }
   function commit() {
-    check = validateSchool(draft);
+    check = inspect(draft);
     report();
     onSchool(clone(draft), check.ok);
   }
@@ -4974,7 +5057,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
   };
   const tick = (path, item, key, text) => h("label", { class: "tick" }, h("input", { type: "checkbox", "data-path": path, checked: !!item[key], "aria-label": text, onchange: (e) => edit(() => { item[key] = e.target.checked; }) }), h("span", { "aria-hidden": "true" }));
   const removeButton = (text, onclick) => h("button", { type: "button", class: "quiet", "aria-label": `Remove ${text}`, onclick }, "Remove");
-  const table = (heads, rows) => h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Editable table" }, h("table", { class: "edit" }, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t)))), h("tbody", {}, rows)));
+  const table = (heads, rows) => h("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "Editable table" }, h("table", { class: "edit" }, h("thead", {}, h("tr", {}, heads.map((t) => h("th", { scope: "col" }, t || h("span", { class: "unseen" }, "Remove"))))), h("tbody", {}, rows)));
   const newId = (list, stem) => { let n = list.length + 1; while (list.some((x) => x.id === `${stem}-${n}`)) n++; return `${stem}-${n}`; };
   const addButton = (text, onclick) => h("button", { type: "button", class: "plain-button", onclick }, text);
   const used = (key, id) => draft.lessons.filter((l) => l[key] === id).length;
@@ -5085,7 +5168,8 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
     },
   };
 
-  function render() {
+  const render = () => keepFocus(root, draw);
+  function draw() {
     name.value = draft.name;
     lead.textContent = draft.synthetic === false ? "Changes replan the day at once and are kept on this device only." : "This sample school is made up. Change anything: the day replans at once, and your version is kept on this device only.";
     replace(tabs, TABS.map(([id, text]) => h("button", { type: "button", "aria-pressed": String(id === tab), onclick: () => { tab = id; render(); tabs.querySelector('[aria-pressed="true"]').focus(); } }, text)));
@@ -5102,7 +5186,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
   }
 
   return {
-    set(school) { draft = clone(school); check = validateSchool(draft); render(); },
+    set(school) { draft = clone(school); check = inspect(draft); render(); },
     refresh: () => { if (tab === "rooms" && !panel.contains(document.activeElement)) render(); },
   };
 }
@@ -5111,8 +5195,9 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 __modules["ui/notice.js"] = function (__export, __require) {
 "use strict";
 __export({ "classRows": () => classRows, "smsFor": () => smsFor, "createNotice": () => createNotice });
-__require("ui/dom.js"); __require("ui/plans.js"); const { "h": h, "replace": replace, "clock": clock, "longDate": longDate, "deg": deg } = __require("ui/dom.js"); const { "planName": planName } = __require("ui/plans.js");
+__require("ui/dom.js"); __require("ui/plans.js"); __require("ui/changes.js"); const { "h": h, "replace": replace, "clock": clock, "longDate": longDate, "deg": deg } = __require("ui/dom.js"); const { "planName": planName } = __require("ui/plans.js"); const { "brokenRules": brokenRules } = __require("ui/changes.js");
 // The sheet for the noticeboard and a short text for each class.
+
 
 
 
@@ -5160,7 +5245,7 @@ function sheet(view, cls) {
  function createNotice(root, { onMove }) {
   let view = null, chosen = "";
   const pick = h("select", { id: "notice-class", onchange: () => { chosen = pick.value; render(); } });
-  const sheets = h("div", { class: "sheets" });
+  const sheets = h("div", { class: "sheets", tabindex: "0", role: "region", "aria-label": "Pages to print" });
   const text = h("textarea", { id: "sms", rows: "6", readonly: true });
   const said = h("p", { class: "hint", role: "status" });
   const lead = h("p", {});
@@ -5195,7 +5280,7 @@ function sheet(view, cls) {
     const list = chosen === "all" ? school.classes : school.classes.filter((c) => c.id === chosen);
     replace(sheets, list.map((c) => sheet(view, c)));
     text.value = list.map((c) => smsFor(view, c)).join("\n\n");
-    lead.textContent = `${planName(planId, school)}. One large, black-and-white page for each class.`;
+    lead.textContent = `${planName(planId, school)}. One large, black-and-white page for each class.${brokenRules(view).length ? " Do not print yet: this timetable still has clashes or broken rules. See What changes." : ""}`;
     move.hidden = planId === "shadebell";
     said.textContent = "";
   }
@@ -5302,21 +5387,26 @@ function finding() {
   const now = day.get(planId), normal = day.get("normal"), total = s.lessons.length;
   const high = Math.round(Math.max(...weather.hourly.map((x) => x.tempC)));
   const fine = normal.hotLessons === 0 && normal.lostLessons === 0;
-  if (fine && (planId === "normal" || planId === "shadebell")) return `On a ${high} °C day, nothing needs to change.`;
-  if (planId === "short") return `The short day loses ${now.lostLessons} lessons${now.hotLessons ? ` and leaves ${now.hotLessons} too hot` : ""}.`;
-  if (planId === "earlier") return now.hotLessons ? `Starting at ${clock(s.settings.earliestStart)} leaves ${now.hotLessons} of ${total} lessons too hot.` : `Starting at ${clock(s.settings.earliestStart)} works on this day, but moves everyone.`;
+  const are = (n) => `${n} of ${count(total, "lesson")} ${n === 1 ? "is" : "are"}`;
+  if (fine && (planId === "normal" || planId === "shadebell")) return `On a ${high} °C day, no lesson is above the limit.`;
+  if (planId === "short") return `The short day ${now.lostLessons ? `loses ${count(now.lostLessons, "lesson")}` : "keeps every lesson"}${now.hotLessons ? ` and leaves ${now.hotLessons} too hot` : ""}.`;
+  if (planId === "earlier") {
+    const lost = now.lostLessons ? `, and ${now.lostLessons} without power` : "";
+    return now.hotLessons ? `Starting at ${clock(s.settings.earliestStart)} leaves ${now.hotLessons} of ${count(total, "lesson")} too hot${lost}.` : `Starting at ${clock(s.settings.earliestStart)} leaves no lesson above the limit${lost}, but moves everyone.`;
+  }
   if (planId === "normal") {
-    if (!now.hotLessons) return `The heat is fine. The power cut stops ${count(now.lostLessons, "lesson")}.`;
+    if (!now.hotLessons) return `No lesson is above the limit, but ${count(now.lostLessons, "lesson")} ${now.lostLessons === 1 ? "has" : "have"} no power.`;
     return now.lostLessons && power.outage
-      ? `${now.hotLessons} of ${total} lessons are too hot and ${now.lostLessons} lose power.`
-      : `On a ${high} °C day, ${now.hotLessons} of ${total} lessons are too hot.`;
+      ? `${are(now.hotLessons)} too hot and ${now.lostLessons} ${now.lostLessons === 1 ? "loses" : "lose"} power.`
+      : `On a ${high} °C day, ${are(now.hotLessons)} too hot.`;
   }
   const keptAll = now.lostLessons === 0;
+  if (!normal.hotLessons && now.hotLessons) return `${keptAll ? "Every lesson kept" : `${now.lostLessons} not held`}, but moving round the power cut leaves ${now.hotLessons} too hot.`;
   if (!normal.hotLessons) return keptAll ? "Every lesson runs, power cut or not." : `${count(now.lostLessons, "lesson")} still cannot run without power.`;
   if (!now.hotLessons) return keptAll ? "Every lesson kept, none above the limit." : `No lesson above the limit, ${now.lostLessons} not held.`;
   if (now.hotLessons >= normal.hotLessons) {
     const cut = Math.round(100 * (1 - now.score.degreeHours / Math.max(1, normal.score.degreeHours)));
-    return `${now.hotLessons} of ${total} lessons are still too hot${cut > 0 ? `, with ${cut}% less heat load` : ""}.`;
+    return `${are(now.hotLessons)} still too hot${cut > 0 ? `, with ${cut}% less heat load` : ""}.`;
   }
   return keptAll ? `Every lesson kept. ${now.hotLessons} too hot instead of ${normal.hotLessons}.` : `${now.hotLessons} too hot instead of ${normal.hotLessons}, ${now.lostLessons} not held.`;
 }
@@ -5345,7 +5435,7 @@ function drawToday() {
   const normal = day.get("normal"), now = day.get(planId);
   const calmDay = normal.hotLessons === 0 && normal.lostLessons === 0;
   byId("finding").textContent = finding();
-  byId("setting").textContent = `${s.name}${s.synthetic ? " (made up)" : ""}. ${weather.observed ? `Real Dhaka weather, ${longDate(weather.date)}${weather.id === HEAT.id ? ", the day a court shut schools" : ""}` : `Forecast for ${longDate(weather.date)}`}.`;
+  byId("setting").textContent = `${s.name}${s.synthetic ? " (made up)" : ""}. ${weather.observed ? `Real Dhaka weather, ${longDate(weather.date)}${weather.id === HEAT.id ? ", when a court ordered closure" : ""}` : `Forecast for ${longDate(weather.date)}`}.`;
   root.dataset.sky = now.hotLessons || normal.hotLessons ? "hot" : "mild";
   const go = byId("move"), back = byId("back");
   const hadFocus = document.activeElement === go || document.activeElement === back;
@@ -5359,7 +5449,7 @@ function drawToday() {
 
 function drawBelow() {
   const v = view();
-  showChanges(byId("changes-body"), v, entries, { onMove: () => { change({ planId: "shadebell" }); toBoard(); }, onPick: (id) => { toBoard(); pick(id); board.focus(id); } });
+  showChanges(byId("changes-body"), v, entries, { onMove: () => { toBoard(); change({ planId: "shadebell" }).then(() => { if (document.activeElement === document.body && !byId("back").hidden) byId("back").focus({ preventScroll: true }); }); }, onPick: (id) => { toBoard(); pick(id); board.focus(id); } });
   drawRooms();
   showWeather(v);
   showNotice(v);
@@ -5393,6 +5483,8 @@ async function change(patch, { animate = true } = {}) {
   if ("weather" in patch || "school" in patch) keep();
   drawControls();
   const next = dayPlans(state.school, state.weather, state.power);
+  // A big school takes seconds, and the page cannot answer until the plan is ready.
+  if (!next.ready("shadebell") && state.school.lessons.length > 100) byId("finding").textContent = "Trying many timetables. A big school can take a while.";
   // Planning takes about a third of a second, so let the pressed button show first.
   if (!next.ready(state.planId)) await nextFrame();
   if (mine !== ticket) return;

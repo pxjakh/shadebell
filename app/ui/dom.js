@@ -24,6 +24,21 @@ export function add(node, children) {
 
 export const h = (tag, props, ...children) => fill(document.createElement(tag), props, children);
 export const svg = (tag, props, ...children) => fill(document.createElementNS(SVG_NS, tag), props, children);
+/**
+ * Redraws part of the page without losing the keyboard. Focus goes back to the same control, or to
+ * the one now in its place if that control is gone.
+ */
+export function keepFocus(root, redraw) {
+  const held = document.activeElement;
+  if (!root.contains(held) || held === root) return redraw();
+  const all = () => [...root.querySelectorAll("button, input, select, textarea, summary, a[href]")].filter((e) => !e.disabled && !e.hidden);
+  const nameOf = (e) => e.id || e.dataset.path || e.getAttribute("aria-label") || e.textContent;
+  const name = nameOf(held), before = all(), index = before.indexOf(held);
+  redraw();
+  if (root.contains(document.activeElement)) return;
+  const now = all();
+  (now.find((e) => e.tagName === held.tagName && nameOf(e) === name) ?? now[Math.min(Math.max(index, 0), now.length - 1)])?.focus({ preventScroll: true });
+}
 export const byId = (id) => document.getElementById(id);
 export const replace = (node, ...children) => { node.replaceChildren(); return add(node, children); };
 
@@ -38,12 +53,6 @@ export const signed = (c) => {
 };
 export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const shortClass = (name) => name.replace(/^(class|grade|year)\s+(?=\S)/i, "");
-/** "Physical Education" -> "Physical E.", for places with room for about twelve letters. */
-export const shortSubject = (name) => {
-  const words = name.split(" ");
-  if (name.length <= 11 || words.length < 2) return name;
-  return `${words.slice(0, -1).join(" ")} ${words.at(-1)[0] ?? ""}.`;
-};
 export const longDate = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

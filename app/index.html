@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShadeBell: move the lesson, not the learning</title>
-<meta name="description" content="Moves lessons to cooler rooms and hours, so a school without air conditioning can stay open in a heatwave. Works offline.">
+<meta name="description" content="Moves lessons to cooler rooms and hours, so a school without air conditioning loses fewer lessons to heat. Works offline.">
 <meta name="theme-color" content="#0a3d31">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -41,13 +41,13 @@
     </div>
     <div class="hero-text">
       <h1 id="finding">Which lessons are too hot today?</h1>
-      <p class="what">ShadeBell finds cooler rooms and hours, so a school without air conditioning can stay open.</p>
+      <p class="what">For schools without air conditioning: cooler rooms and hours, fewer lessons lost to heat.</p>
       <p class="setting" id="setting"></p>
     </div>
     <div class="hero-act">
       <button type="button" class="primary big" id="move" data-testid="move-lessons">Move lessons</button>
       <button type="button" class="onfield big" id="back" hidden>Put them back</button>
-      <p class="calm" id="calm" hidden>No lesson needs to move.</p>
+      <p class="calm" id="calm" hidden>ShadeBell moves nothing today.</p>
     </div>
   </div>
   <div class="frame">
@@ -113,10 +113,10 @@
         <h3>How it works</h3>
         <ol>
           <li><b>Estimate each room.</b> Outdoor temperature and humidity, plus the building, the sun, body heat and fans, give a feels-like temperature for every room and hour.</li>
-          <li><b>Try many timetables.</b> No class, teacher or room is booked twice. Fixed lessons keep their time. Lessons that need electricity avoid the power cut.</li>
-          <li><b>Keep lessons first, then cut heat.</b> ShadeBell never drops a lesson to improve the heat score.</li>
+          <li><b>Try many timetables.</b> No class, teacher or room is booked twice, unless your own timetable already does that and it cannot be mended. Fixed lessons keep their time. Lessons that need electricity avoid the power cut.</li>
+          <li><b>Keep lessons first, then cut heat.</b> ShadeBell never drops a lesson to improve the heat score. On a hot day it also moves lessons that were only near the limit, because the estimate can be wrong.</li>
         </ol>
-        <p>The heat numbers use the US National Weather Service heat index. Weather is from <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database">NOAA observations</a> at Dhaka airport.</p>
+        <p>The heat numbers use the US National Weather Service heat index. The recorded days are <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database">NOAA observations</a> at Dhaka airport.</p>
       </div>
       <div>
         <h3>What it cannot tell you</h3>

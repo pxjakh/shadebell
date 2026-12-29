@@ -9,7 +9,7 @@ export function load() {
     if (!raw) return { saved: null, problem: "" };
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== "object") throw new Error("not an object");
-    if (saved.school && !validateSchool(saved.school).ok) {
+    if (saved.school !== undefined && saved.school !== null && !validateSchool(saved.school).ok) {
       return { saved: { ...saved, school: null }, problem: "The school saved on this device could not be read, so a sample is shown." };
     }
     return { saved, problem: "" };
