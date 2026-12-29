@@ -74,6 +74,7 @@ conductance = capacity × (airChanges × volumePerPlace × 0.33 + surfaceWPerKPe
 | `fanFullBelowC` | 35 °C air | Assumption (F1, F2, F3 disagree) |
 | `fanZeroAtC` | 38 °C air | Assumption, stricter than F1; F2 would say 35 °C |
 | `activityC` | 3 °C added to feels-like | Assumption, for lessons with physical activity |
+| `modelErrorC` | 1.5 °C | Assumption: the typical error (standard deviation) of feels-like. Only the planner uses it; it never changes a temperature or a score (section 6) |
 
 - A room at its full capacity warms by about 2.4 °C with low, 1.9 °C with medium and 1.4 °C with high ventilation. Outdoors, people add nothing.
 - A fan needs a fan, a power supply, and no power cut at any point in the lesson.
@@ -83,6 +84,9 @@ conductance = capacity × (airChanges × volumePerPlace × 0.33 + surfaceWPerKPe
 `parts` lists how much each factor adds to feels-like, in the order outdoor air, building,
 calibration, people, fan, activity. The parts always add up to the total. Because the heat index is
 curved, 1 °C of warmer air can add 2 °C or more to feels-like.
+
+Feels-like is rounded to 0.001 °C. JavaScript engines disagree in the last digits of functions such as
+`exp` and `cos`, and without rounding that was enough to give different plans in different browsers.
 
 Any value can be changed for one call with `params`, for example
 `{ fanMaxC: 0, roomTypes: { "metal-roof": { roofGainC: 5 } } }`.
@@ -109,13 +113,14 @@ It chooses a start time and a room for every lesson. The priorities, in strict o
 1. Break no hard rule.
 2. Hold every lesson that can be held.
 3. Fewest hot student-hours.
-4. Then the lowest total of these smaller costs:
+4. Then the lowest total of these smaller costs. The second one allows for the model being wrong.
 
 | Cost (`PLANNER_WEIGHTS`) | Value | In plain words |
 |---|---|---|
 | Degree-hours | 1 each | Less severe heat |
-| `classHotSquared` | 2 × (hot hours)² per class | Spread the heat between classes |
-| `worstClassHot` | 10 per hot hour of the worst-off class | Do not leave one class with the worst of it |
+| `chanceHot` | 10 × student-hours × chance of being hot | Stay well clear of the limit, not just under it |
+| `classHotSquared` | 2 × (expected hot hours)² per class | Spread the heat between classes |
+| `worstClassHot` | 10 per expected hot hour of the worst-off class | Do not leave one class with the worst of it |
 | `timeChangeC` | 1 °C × the class's student-hours | A new time must be worth at least 1 °C to that class |
 | `roomChangeC` | 0.5 °C × the class's student-hours | A new room must be worth at least 0.5 °C |
 | `earlierFirst`, `laterLast` | 1.5 per slot | Do not start earlier or finish later than useful |
@@ -123,6 +128,55 @@ It chooses a start time and a room for every lesson. The priorities, in strict o
 | `cancelledWait` | 500 per slot | Avoid long waits around a cancelled lesson |
 
 All values in this table are our choices.
+
+### Allowing for the model being wrong
+
+A lesson the model puts at 39.3 °C is not "safe" at a limit of 39.4 °C. The planner treats each
+feels-like value as uncertain:
+
+`chance of being hot = 1 / (1 + e^(−(feelsC − hotLimitC) / s))`, with `s = modelErrorC × √3 / π`
+
+At 1.5 °C of error, a lesson 1 °C under the limit has a 23% chance of being hot, and one 3 °C under has 3%.
+Priority 3 still comes first, so this never adds a hot student-hour as scored by the model (apart from
+the small differences between searches described below). It chooses between plans that look equally good.
+Set `params: { modelErrorC: 0 }` to turn it off, or a larger value to be more careful.
+
+If the normal timetable has no hot lesson at all that day, this step is skipped. Then only a power cut
+moves anything. The price is that a day just under the limit gets no protection.
+
+**How we chose it.** We compared three designs, using the "every value wrong" test in
+[eval/RESULTS.md](../eval/RESULTS.md). To avoid tuning on the test, we chose on 15 heat days (every
+second one) with 60 random worlds, and report below on the other 15 days with 200 other worlds. Percentages are
+cuts in hot student-hours against the normal timetable, city school / village school.
+
+| Design (choosing days) | Model right | Model wrong, median | Model wrong, 5th percentile | Lessons moved |
+|---|---|---|---|---|
+| No allowance (before) | 80 / 64% | 37 / 38% | 22 / 26% | 58 / 67% |
+| Margin: plan for a limit 1 °C lower | 71 / 57% | 48 / 44% | 30 / 31% | 65 / 70% |
+| Margin: 2 °C lower | 71 / 53% | 53 / 46% | 35 / 36% | 70 / 73% |
+| Margin: 3 °C lower | 70 / 55% | 53 / 46% | 37 / 39% | 71 / 74% |
+| Expected hot hours replace priority 3 (error 1.5 °C, price 20) | 77 / 60% | 57 / 49% | 38 / 39% | 72 / 76% |
+| **Priority 3 kept, chance added below it (error 1.5 °C, price 10)** | **80 / 64%** | **56 / 48%** | **38 / 40%** | **70 / 74%** |
+| The same with price 20 | 80 / 64% | 56 / 48% | 39 / 40% | 74 / 76% |
+
+Margins gave up hot hours that the model says can be avoided and gained less. The chosen design keeps the full
+result when the model is right. A price of 20 gained almost nothing more and moved more lessons.
+Errors of 1, 1.5 and 2 °C gave similar results.
+
+**Result on the held-out days:**
+
+| Hot student-hours against normal | Model right | All values wrong: median (5th percentile) | and rooms off by 1 °C | and rooms off by 2 °C | Lessons moved |
+|---|---|---|---|---|---|
+| City, before | 81% | 47% (23%) | 45% (21%) | 38% (18%) | 54% |
+| City, now | 81% | 67% (40%) | 60% (35%) | 51% (25%) | 67% |
+| Village, before | 71% | 50% (33%) | 46% (28%) | 42% (20%) | 64% |
+| Village, now | 70% | 57% (42%) | 53% (35%) | 49% (26%) | 71% |
+| 20 generated schools, before | 84% | 50% (24%) | 46% (20%) | 41% (17%) | 63% |
+| 20 generated schools, now | 84% | 68% (37%) | 61% (31%) | 52% (22%) | 75% |
+
+The generated schools use three of the held-out days and 40 worlds; the figures are averages over schools.
+Held-out days lie between the choosing days in the same heatwave, so this is not a test on a new season.
+30 April, the hottest-feeling day, was a choosing day. The cost is more change: 7 to 13 more lessons in every 100 are moved.
 
 How it searches:
 
@@ -134,37 +188,61 @@ How it searches:
 The best plan seen is always kept and the normal timetable is the first one considered. So with the
 same lessons held, the result cannot have more hot student-hours than normal. If the planner rescues a
 lesson that a power cut would have cancelled, that extra lesson may itself be hot and the total may rise.
-The random numbers come from `seed`, so the same input always gives the same plan.
+The random numbers come from `seed`, so the same input always gives the same plan. This also holds
+between JavaScript engines: we ran 140 cases (5 schools, 7 days, with and without a power cut, 2 seeds) in
+Node 22 and Chromium 159, and every plan, score and explanation was identical. Before the rounding
+described in section 3, 53 of the 140 plans differed.
 
 A cancelled lesson keeps its normal place in the plan, and that place does not count as a free slot.
 
 ### How good are the plans?
 
 - On 60 tiny random schools (4 to 9 lessons), it matched an exhaustive search every time, on lessons held and hot student-hours.
-- Full-size schools are too big for an exhaustive search. On random schools with 8 classes, 6 lessons each and 10 rooms, different seeds usually agree. The average is about 0.3% above the best plan we have found, and the worst was about 5%, which is one or two extra hot lessons.
-- Such a school takes about 0.25 to 0.3 seconds in Node 22 on our test machine, and up to about 0.45.
+- Full-size schools are too big for an exhaustive search. We used random schools with 8 classes, 6 lessons each and 10 rooms, on a very hot day. Single runs averaged 0.6 to 0.8% more hot student-hours than the best plan we found for the same school, and the worst was 7% more, which is a few hot lessons at most. About three runs in four reached the best.
+- Such a school takes about 0.2 to 0.3 seconds, in Node 22 and in Chromium on our test machine.
 
 ## 7. How much the answer depends on the assumptions
 
-Built-in city school, 30 April 2024 weather, power cut 12:00–14:00. Each cell is hot student-hours / degree-hours.
-The normal timetable loses two lessons to the power cut and ShadeBell holds all of them.
+Here the plan is made with the shipped values and then scored as if a changed value were the truth.
+That is what would happen in a real school. (An earlier version of this table planned again with each changed
+value, which made ShadeBell look better than it would be.)
 
-| Change to the model | Normal | ShadeBell |
-|---|---|---|
-| None | 1409 / 10765 | 1053 / 3180 |
-| Metal roof gain 2 °C | 1409 / 10214 | 1053 / 3102 |
-| Metal roof gain 5 °C | 1409 / 11834 | 1053 / 3064 |
-| Ground floor lag 2 h | 1409 / 11437 | 1043 / 4273 |
-| Ground floor lag 8 h | 1409 / 10695 | 1143 / 3110 |
-| Fan benefit gone by 35 °C, full to 32 °C | 1409 / 11168 | 1084 / 3574 |
-| No fan benefit | 1409 / 11377 | 1440 / 4568 |
-| 32 W per child | 1409 / 9443 | 884 / 2383 |
-| Body moisture on (62 g/h) | 1409 / 13709 | 1361 / 5098 |
+Built-in city school, power cut 12:00–14:00. "Cut" means fewer than the normal timetable, over all 30 heat
+days. The last two columns are for 30 April, the hottest-feeling day, normal → ShadeBell.
 
-**Read this before quoting a result.** On the most humid day, many early lessons sit within 1 °C of the
-limit. Small changes to the model push them over it, and most or all of the gain in hot student-hours
-disappears. With no fan benefit, ShadeBell's figure is even above normal, because it holds two more
-lessons. The cut in degree-hours stays large, at 60 to 75%, in every row. Quote both numbers.
+| The truth is | Cut in hot student-hours | Cut in degree-hours | 30 April, hot student-hours | 30 April, degree-hours |
+|---|---|---|---|---|
+| The shipped model | 80% | 89% | 1409 → 1053 | 10765 → 3124 (71%) |
+| Metal roof gain 2 °C (default 3) | 79% | 88% | 1409 → 1053 | 10214 → 3124 (69%) |
+| Metal roof gain 5 °C (default 3) | 81% | 92% | 1409 → 1053 | 11834 → 3124 (74%) |
+| Top floor gain 1 °C (default 3) | 80% | 90% | 1409 → 1025 | 10128 → 2916 (71%) |
+| Top floor gain 5 °C (default 3) | 77% | 89% | 1409 → 1205 | 11430 → 3392 (70%) |
+| Ground floor lag 2 h (default 6) | 53% | 77% | 1409 → 1080 | 11437 → 4656 (59%) |
+| Ground floor lag 8 h (default 6) | 77% | 89% | 1409 → 1235 | 10695 → 3105 (71%) |
+| Ground floor 2 °C warmer all day | 46% | 74% | 1409 → 1259 | 11467 → 5561 (52%) |
+| Outdoor shade gain 4 °C (default 1) | 79% | 89% | 1409 → 1053 | 10857 → 3207 (70%) |
+| Body heat 32 W per child (default 57) | 81% | 90% | 1409 → 959 | 9443 → 2362 (75%) |
+| Body heat 75 W per child (default 57) | 71% | 89% | 1409 → 1353 | 11728 → 3875 (67%) |
+| Breath and sweat moisture on, 62 g/h (default 0) | 63% | 86% | 1409 → 1440 | 13709 → 5237 (62%) |
+| Half the air changes | 71% | 88% | 1409 → 1353 | 11369 → 3733 (67%) |
+| Double the air changes | 81% | 90% | 1409 → 992 | 10033 → 2605 (74%) |
+| Walls take up 10 W/°C per place (default 20) | 69% | 89% | 1409 → 1353 | 12326 → 4153 (66%) |
+| Walls take up 30 W/°C per place (default 20) | 80% | 89% | 1409 → 992 | 10007 → 2722 (73%) |
+| Fans give no benefit (default 1.5 °C) | 64% | 84% | 1409 → 1440 | 11377 → 4684 (59%) |
+| Fans give 3 °C (default 1.5 °C) | 84% | 91% | 1358 → 805 | 10175 → 2205 (78%) |
+| Fan benefit gone by 35 °C, full to 32 °C (default 38 and 35) | 76% | 88% | 1409 → 1143 | 11167 → 3649 (67%) |
+| Physical activity adds 0 °C (default 3) | 82% | 92% | 1409 → 1053 | 10407 → 2767 (73%) |
+| Physical activity adds 6 °C (default 3) | 76% | 85% | 1409 → 1053 | 11123 → 3482 (69%) |
+
+**Read this before quoting a result.**
+
+- Over all heat days, the cut in hot student-hours is between 46% and 84% in these rows, and the cut in degree-hours is between 74% and 92%.
+- On 30 April, the cut in hot student-hours is at best 41%. It disappears in two rows, where ShadeBell has *more* than normal, because it also holds two lessons that the power cut would have cancelled.
+- On 30 April, the cut in degree-hours is between 52% and 78%.
+- A warmer ground floor hurts most, because the planner relies on those rooms. Measure them first.
+
+These rows change one value at a time. The harder test, with every value wrong at once, is in section 6 and
+in [eval/RESULTS.md](../eval/RESULTS.md).
 
 ## 8. What it cannot tell you
 

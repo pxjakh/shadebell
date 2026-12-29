@@ -1,7 +1,7 @@
 // Builds the baseline plans and the ShadeBell plan, and checks any plan against the hard rules.
 // docs/MODEL.md describes the search in plain English.
 
-import { dayModel } from "./roomModel.js";
+import { dayModel, mergeParams } from "./roomModel.js";
 import { hasPowerFor } from "./metrics.js";
 
 const hhmm = (m) =>
@@ -155,8 +155,9 @@ export function checkPlan(school, plan, power) {
 
 /** Soft costs, in student-hours × °C above the limit. 30 is about one class of 40, 1 °C, one lesson. */
 export const PLANNER_WEIGHTS = {
-  classHotSquared: 2,   // per class: (hot hours)^2, spreads heat between classes
-  worstClassHot: 10,    // per hot hour of the worst-off class
+  chanceHot: 10,        // per student-hour × the chance that it is hot, given MODEL_PARAMS.modelErrorC
+  classHotSquared: 2,   // per class: (expected hot hours)^2, spreads heat between classes
+  worstClassHot: 10,    // per expected hot hour of the worst-off class
   timeChangeC: 1,       // a new time must be worth this many °C to the class (× its student-hours)
   roomChangeC: 0.5,     // a new room must be worth this many °C to the class (× its student-hours)
   earlierFirst: 1.5,    // per slot a class starts before its normal first lesson
@@ -169,6 +170,22 @@ export const PLANNER_WEIGHTS = {
 const RANK = { violation: 1e13, lost: 1e11, hot: 1e6 };
 // Gentler prices used while annealing, so the search can pass through worse plans.
 const ANNEAL = { violation: 400, lost: 1e11, hot: 10 };
+
+/** e^x from + × ÷ only, so that every JavaScript engine returns the same bits. Used for x <= 0. */
+function expSame(x) {
+  if (x < -40) return 0;
+  const y = x / 1024;
+  let e = 1 + y * (1 + (y / 2) * (1 + (y / 3) * (1 + (y / 4) * (1 + y / 5))));
+  for (let n = 0; n < 10; n++) e *= e;
+  return e;
+}
+
+/** Chance that a lesson `over` °C above the limit is truly hot, for a logistic error with this spread. */
+function chanceHot(over, sigmaC) {
+  if (!(sigmaC > 0)) return over >= 0 ? 1 : 0;
+  const e = expSame(-Math.abs(over) / (sigmaC * 0.5513288954217921)); // √3 / π
+  return over >= 0 ? 1 / (1 + e) : e / (1 + e);
+}
 
 function seededRandom(seed) { // mulberry32
   let a = seed >>> 0;
@@ -183,6 +200,7 @@ function seededRandom(seed) { // mulberry32
 export function planDay(school, weather, power, opts = {}) {
   const { seed = 1, params } = opts;
   const { periodMin, maxRun, maxGap, hotLimitC } = school.settings;
+  const { modelErrorC } = mergeParams(params);
   const W = PLANNER_WEIGHTS;
   const hours = periodMin / 60;
   const grid = slotGrid(school);
@@ -203,8 +221,10 @@ export function planDay(school, weather, power, opts = {}) {
   const homeRoom = Int32Array.from(lessons, (l) => roomIndex.get(l.roomId) ?? -1);
 
   const allowed = new Uint8Array(L * S * R);
-  const hotAt = new Float64Array(L * S * R);   // hot student-hours
-  const softAt = new Float64Array(L * S * R);  // degree-hours plus the price of moving
+  const hotAt = new Float64Array(L * S * R);     // hot student-hours if the model is right
+  const chanceAt = new Float64Array(L * S * R);  // chance of being hot, allowing for model error
+  const riskAt = new Float64Array(L * S * R);    // degree-hours, plus the price of that chance
+  const softAt = new Float64Array(L * S * R);    // riskAt plus the price of moving
   const rankAt = new Float64Array(L * S * R);
   const at = (i, s, r) => (i * S + s) * R + r;
   const options = lessons.map(() => []);       // allowed [slot, room] pairs, coolest first
@@ -212,7 +232,7 @@ export function planDay(school, weather, power, opts = {}) {
 
   const model = dayModel(weather, power, params);
   const feelsCache = new Map();
-  lessons.forEach((l, i) => {
+  const feelsOf = lessons.map((l, i) => {
     const size = classes[cls[i]].size;
     const key = `${size}|${!!l.active}`;
     let feels = feelsCache.get(key);
@@ -223,14 +243,21 @@ export function planDay(school, weather, power, opts = {}) {
       }
       feelsCache.set(key, feels);
     }
+    return feels;
+  });
+  const feelsAtHome = (i) => (homeSlot[i] >= 0 && homeRoom[i] >= 0 ? feelsOf[i][homeSlot[i] * R + homeRoom[i]] : Infinity);
+  // On a day with no hot lesson in the normal timetable, only a power cut is a reason to move anything.
+  const sigmaC = lessons.some((_, i) => feelsAtHome(i) >= hotLimitC) ? modelErrorC : 0;
+  lessons.forEach((l, i) => {
+    const size = classes[cls[i]].size, feels = feelsOf[i];
     for (let s = 0; s < S; s++) {
       let any = false;
       for (let r = 0; r < R; r++) {
-        const k = at(i, s, r), over = feels[s * R + r] - hotLimitC;
-        if (over >= 0) {
-          hotAt[k] = size * hours;
-          softAt[k] = size * hours * over;
-        }
+        const k = at(i, s, r), over = feels[s * R + r] - hotLimitC, sh = size * hours;
+        if (over >= 0) hotAt[k] = sh;
+        chanceAt[k] = chanceHot(over, sigmaC);
+        riskAt[k] = sh * (Math.max(0, over) + (sigmaC > 0 ? W.chanceHot * chanceAt[k] : 0));
+        softAt[k] = riskAt[k];
         if (s !== homeSlot[i]) softAt[k] += W.timeChangeC * size * hours;
         if (r !== homeRoom[i]) softAt[k] += W.roomChangeC * size * hours;
         rankAt[k] = ANNEAL.hot * hotAt[k] + softAt[k];
@@ -292,7 +319,7 @@ export function planDay(school, weather, power, opts = {}) {
       const k = at(i, slot[i], room[i]);
       hot += hotAt[k];
       soft += softAt[k];
-      if (hotAt[k] > 0) hotLessons++;
+      hotLessons += chanceAt[k];
     }
     let bad = 0, excused = 0, first = -1, last = -1, count = 0, run = 0;
     let free = 0, tooLong = 0, strictFree = 0; // free slots since the last lesson
@@ -466,13 +493,13 @@ export function planDay(school, weather, power, opts = {}) {
 
   // --- Simulated annealing -----------------------------------------------------------------------
   const badness = (i) => rankAt[at(i, slot[i], room[i])];
-  const anneal = (steps, hotStart, hotEnd) => {
+  const anneal = (steps, tempEnd, fall) => {
     const movable = [];
     for (let i = 0; i < L; i++) if (slot[i] >= 0) movable.push(i);
     if (!movable.length) return;
     let energy = total(ANNEAL), rankFloor = bestRank;
-    const cool = Math.pow(hotEnd / hotStart, 1 / steps);
-    let temp = hotStart;
+    const cool = expSame(-fall / steps);
+    let temp = tempEnd / expSame(-fall);
     for (let n = 0; n < steps; n++, temp *= cool) {
       iterations++;
       let i = movable[pick(movable.length)];
@@ -498,7 +525,7 @@ export function planDay(school, weather, power, opts = {}) {
       if (!ready || !apply()) continue;
       const next = total(ANNEAL);
       const delta = next - energy;
-      if (delta <= 0 || random() < Math.exp(-delta / temp)) {
+      if (delta <= 0 || random() < expSame(-delta / temp)) {
         energy = next;
         if (total(RANK) < rankFloor) { keepIfBest(); rankFloor = bestRank; }
       } else {
@@ -583,7 +610,7 @@ export function planDay(school, weather, power, opts = {}) {
       const s0 = slot.slice(), r0 = room.slice();
       if (insert(i, Infinity)) {
         scoreAll();
-        anneal(8000, 200, 5);
+        anneal(8000, 5, 3.7);
         if (bestSlot[i] >= 0) { loadBest(); rescued = true; } else load(s0, r0);
       } else scoreAll();
     }
@@ -602,23 +629,28 @@ export function planDay(school, weather, power, opts = {}) {
   loadBest();
 
   const budget = opts.iterations ?? Math.min(300000, 3500 * L);
+  // No move can pay for itself if all the heat risk together is worth less than one change of room.
   const worthSearching = () => {
-    let any = 0;
-    for (let c = 0; c < C; c++) any += cHot[c] + cBad[c];
-    return any > 0;
+    let risk = 0, bad = 0, smallest = Infinity;
+    for (let i = 0; i < L; i++) {
+      if (slot[i] >= 0) risk += riskAt[at(i, slot[i], room[i])];
+      smallest = Math.min(smallest, classes[cls[i]].size);
+    }
+    for (let c = 0; c < C; c++) bad += cBad[c];
+    return bad > 0 || risk > W.roomChangeC * smallest * hours;
   };
   const rounds = 5;
   if (worthSearching() && budget > 0) {
     for (let n = 0; n < rounds; n++) {
       loadBest();
-      anneal(Math.ceil(budget / rounds), n === 0 ? 400 : 250, 1.5);
+      anneal(Math.ceil(budget / rounds), 1.5, n === 0 ? 5.6 : 5.1);
       loadBest();
       polish();
     }
     loadBest();
     if (rescueLost()) {
       loadBest();
-      anneal(Math.ceil(budget / rounds), 150, 1.5);
+      anneal(Math.ceil(budget / rounds), 1.5, 4.6);
     }
   }
   loadBest();

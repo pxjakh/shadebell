@@ -47,6 +47,7 @@ export const MODEL_PARAMS = {
   fanFullBelowC: 35,         // full fan benefit up to this air temperature
   fanZeroAtC: 38,            // no fan benefit from this air temperature up
   activityC: 3,              // added to feels-like for physical activity, °C
+  modelErrorC: 1.5,          // typical error of feels-like (standard deviation), used only by the planner
   roomTypes: {},             // per-type overrides, e.g. { "metal-roof": { roofGainC: 7 } }
 };
 
@@ -168,11 +169,15 @@ export function dayModel(weather, power, params) {
       ? -p.fanMaxC * clamp((p.fanZeroAtC - airC) / (p.fanZeroAtC - p.fanFullBelowC), 0, 1) + 0
       : 0;
     const activityC = active ? p.activityC : 0;
+    // Rounded to 0.001 °C: Math.exp and Math.cos differ in the last bit between JavaScript engines,
+    // and every plan and score must come out the same in all of them.
+    const exact = f3 + fanC + activityC;
+    const feelsC = Math.round(exact * 1000) / 1000;
     return {
-      feelsC: f3 + fanC + activityC,
+      feelsC,
       airC, rh, fanOn,
       parts: {
-        outdoorC: f0, buildingC: f1 - f0, peopleC: f3 - f2,
+        outdoorC: f0 + (feelsC - exact), buildingC: f1 - f0, peopleC: f3 - f2,
         fanC, activityC, calibrationC: f2 - f1,
       },
     };

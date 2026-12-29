@@ -2,7 +2,7 @@
 // Reasons are worked out from the heat model and by asking checkPlan() what would break if the
 // lesson stayed where it was; nothing here is a guess about what the search was "thinking".
 
-import { dayModel, inOutage, ROOM_TYPES } from "./roomModel.js";
+import { dayModel, inOutage, mergeParams, ROOM_TYPES } from "./roomModel.js";
 import { hasPowerFor } from "./metrics.js";
 import { checkPlan } from "./planner.js";
 
@@ -171,8 +171,13 @@ export function explainMoves(school, plan, weather, power, opts = {}) {
       const by = Math.abs(plan.dayShiftMin);
       sentences.push(`The whole school day moves ${by} minutes ${plan.dayShiftMin < 0 ? "earlier" : "later"}.`);
     }
-    // "Useful" means cooler in a way that matters: the lesson was at or over the limit before.
-    const useful = change <= -0.5 && home.feelsC >= hotLimitC;
+    // "Useful" means cooler in a way that matters: the lesson was over the limit, or too near it to be sure.
+    const under = hotLimitC - home.feelsC;
+    const near = under > 0 && under <= 2 * mergeParams(opts.params).modelErrorC;
+    const useful = change <= -0.5 && (under <= 0 || near);
+    if (useful && near && homeWorks && !plan.dayShiftMin) {
+      sentences.push(`Its normal place is only ${deg1(under)} under the limit, too close to rely on.`);
+    }
     if (change <= -0.5) {
       const causes = whyCooler(home, now);
       if (causes.length) sentences.push(`It feels cooler because ${causes.join(", and ")}.`);
