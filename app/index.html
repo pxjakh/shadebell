@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-ready="false" data-sky="hot">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadeBell: move the lesson, not the learning</title>
+<meta name="description" content="Moves lessons to cooler rooms and hours, so a school without air conditioning can stay open in a heatwave. Works offline.">
+<meta name="theme-color" content="#0a3d31">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/print.css" media="print">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the timetable</a>
+<header class="top">
+  <a class="brand" href="#today"><img src="icons/icon.svg" alt="" width="36" height="36"><b>ShadeBell</b><span>Move the lesson, not the learning.</span></a>
+  <nav aria-label="Sections">
+    <a href="#today" data-testid="nav-today">Today</a>
+    <a href="#changes" data-testid="nav-changes">What changes</a>
+    <a href="#rooms" data-testid="nav-rooms">Room heat</a>
+    <a href="#weather" data-testid="nav-weather">Weather</a>
+    <a href="#school" data-testid="nav-school">My school</a>
+    <a href="#print" data-testid="nav-print">Print</a>
+    <a href="#how" data-testid="nav-how">How it works</a>
+  </nav>
+</header>
+<main>
+<section id="today" class="today" aria-labelledby="finding">
+  <div class="hero">
+    <div class="scene" aria-hidden="true">
+  <svg width="1920" height="420" viewBox="0 0 1920 420" focusable="false">
+    <g class="sun"><circle cx="1610" cy="210" r="176" class="sun-glow"/><circle cx="1610" cy="210" r="128" class="sun-disc"/></g>
+    <g class="cloud"><path d="M1478 196a34 34 0 0 1 4-67 62 62 0 0 1 112-30 46 46 0 0 1 72 34 32 32 0 0 1 6 63z"/></g>
+    <g class="leaves">
+      <path d="M1920 0c-120 6-214 44-262 128 104 22 206-26 262-104z"/><path d="M1920 92c-86 22-150 76-166 158 86-10 146-60 166-120z"/><path d="M1790 0c-90-6-190 10-250 70 88 34 196 6 262-56z"/>
+      <path class="vein" d="M1920 10c-90 26-176 62-262 118M1920 110c-60 30-116 78-166 140M1796 8c-90 10-170 28-256 62"/>
+    </g>
+  </svg>
+    </div>
+    <div class="hero-text">
+      <h1 id="finding">Which lessons are too hot today?</h1>
+      <p class="what">ShadeBell finds cooler rooms and hours, so a school without air conditioning can stay open.</p>
+      <p class="setting" id="setting"></p>
+    </div>
+    <div class="hero-act">
+      <button type="button" class="primary big" id="move" data-testid="move-lessons">Move lessons</button>
+      <button type="button" class="onfield big" id="back" hidden>Put them back</button>
+      <p class="calm" id="calm" hidden>No lesson needs to move.</p>
+    </div>
+  </div>
+  <div class="frame">
+    <div class="controls">
+      <div class="control"><span class="c-label" id="l-day">Day</span>
+        <div class="seg" role="group" aria-labelledby="l-day">
+          <button type="button" id="mild" data-testid="scenario-mild">Mild day</button>
+          <button type="button" id="heat" data-testid="scenario-heat">Heatwave</button>
+          <button type="button" id="other" hidden><span id="other-date"></span></button>
+        </div>
+      </div>
+      <div class="control"><button type="button" class="switch" role="switch" aria-checked="false" id="power" data-testid="power-toggle"><i aria-hidden="true"></i>Power cut</button>
+        <span id="power-hours" class="power-hours" hidden>
+          <label for="power-start">from</label><select id="power-start" data-testid="power-start"></select>
+          <label for="power-end">to</label><select id="power-end" data-testid="power-end"></select>
+        </span>
+      </div>
+      <div class="control plans"><span class="c-label" id="l-plan">Plan</span>
+        <div class="seg" role="group" aria-labelledby="l-plan">
+          <button type="button" id="plan-normal" data-testid="plan-normal">Normal timetable</button>
+          <button type="button" id="plan-earlier" data-testid="plan-earlier">Start earlier <span id="plan-earlier-time"></span></button>
+          <button type="button" id="plan-short" data-testid="plan-short">Short day <span id="plan-short-time"></span></button>
+          <button type="button" id="plan-shadebell" data-testid="plan-shadebell">ShadeBell plan</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="board-side">
+        <div id="board" class="board" data-testid="board" tabindex="-1"></div>
+        <div class="key">
+          <div class="seg small" role="group" aria-label="Rows of the board">
+            <button type="button" id="rows-rooms">By room</button><button type="button" id="rows-classes">By class</button>
+          </div>
+          <span id="ramp-name">Estimated feels-like, °C</span>
+          <ul class="ramp" aria-labelledby="ramp-name">
+            <li><i class="h0"></i>under 27</li><li><i class="h1"></i>27 to 32</li><li><i class="h2"></i>32 to 39</li><li><i class="h3"></i>39.4 and up</li><li><i class="h4"></i><span id="severe-key">46 and up</span></li>
+          </ul>
+          <span class="corner-key"><i class="h3 hot" aria-hidden="true"></i><span id="limit-key"></span></span>
+          <span class="tip">Select a lesson to see why</span>
+        </div>
+      </div>
+      <aside id="side" class="side" aria-label="Estimated effect of each plan">
+        <div id="impact" class="impact"></div>
+        <div id="detail" class="detail" data-testid="lesson-detail" role="region" aria-label="Lesson details" aria-live="polite" hidden></div>
+      </aside>
+    </div>
+  </div>
+  <details class="as-table"><summary>Read this timetable as a table</summary><div id="board-table" class="scroll" tabindex="0" role="region" aria-label="Timetable as a table"></div></details>
+  <p id="live" class="unseen" role="status" aria-live="polite"></p>
+</section>
+
+<section id="changes" class="band paper" aria-label="What changes and why"><div id="changes-body" class="wrap"></div></section>
+<section id="rooms" class="band leaf" aria-label="Room heat"><div id="rooms-body" class="wrap"></div></section>
+<section id="weather" class="band paper" aria-label="Weather"><div id="weather-body" class="wrap"></div></section>
+<section id="school" class="band leaf" aria-label="My school"><div class="wrap"><p id="storage-note" class="note" role="status" hidden></p><div id="school-body"></div></div></section>
+<section id="print" class="band paper" aria-label="Print"><div id="print-body" class="wrap"></div></section>
+
+<section id="how" class="band deep" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title">How it works, and what it cannot tell you</h2>
+    <div class="how-grid">
+      <div>
+        <h3>How it works</h3>
+        <ol>
+          <li><b>Estimate each room.</b> Outdoor temperature and humidity, plus the building, the sun, body heat and fans, give a feels-like temperature for every room and hour.</li>
+          <li><b>Try many timetables.</b> No class, teacher or room is booked twice. Fixed lessons keep their time. Lessons that need electricity avoid the power cut.</li>
+          <li><b>Keep lessons first, then cut heat.</b> ShadeBell never drops a lesson to improve the heat score.</li>
+        </ol>
+        <p>The heat numbers use the US National Weather Service heat index. Weather is from <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database">NOAA observations</a> at Dhaka airport.</p>
+      </div>
+      <div>
+        <h3>What it cannot tell you</h3>
+        <ul>
+          <li><b>The numbers are model estimates.</b> They are not measurements and not medical advice. Use a room thermometer and enter the reading under My school.</li>
+          <li><b>39.4 °C is not a safe line for children.</b> It is the US National Weather Service <a href="https://www.weather.gov/ama/heatindex">“Danger” line</a>, based on adults. Children can be at risk below it.</li>
+          <li><b>Rooms under metal roofs are probably worse than shown.</b> The <a href="https://www.weather.gov/safety/heat-index">heat index</a> assumes shade and a light wind. It leaves out the heat that a hot roof radiates onto people below.</li>
+          <li><b>Some days no room is cool enough.</b> Follow official advice on closing. A cooler plan is not permission to open.</li>
+          <li><b>An early start has a cost.</b> Sleep, travel, meals and staff duties are not counted.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What is real here</h3>
+        <ul>
+          <li><b>Real:</b> the Dhaka weather. On 29 April 2024 a <a href="https://thefinancialexpress.com.bd/national/hc-orders-closure-of-schools-madrasas-until-thursday-amid-heatwave">court ordered schools closed</a> because of the heat.</li>
+          <li><b>Real:</b> the 08:00 to 11:30 <a href="https://www.tbsnews.net/bangladesh/education/primary-schools-reopen-sunday-heatwave-guidelines-issued-837511">short day</a>, set for single-shift primary schools that week.</li>
+          <li><b>Made up:</b> both sample schools, their rooms, classes and timetables.</li>
+          <li><b>A test:</b> the power cut. It is a scenario you can change, not a record of a real one.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"><span>ShadeBell. Your school stays on this device.</span><span id="offline" class="offline" role="status"></span></footer>
+<noscript><p class="noscript">ShadeBell needs JavaScript to plan the day.</p></noscript>
+<script type="module" src="ui/main.js"></script>
+</body>
+</html>

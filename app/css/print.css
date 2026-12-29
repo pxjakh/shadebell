@@ -1,0 +1,13 @@
+@page { margin: 14mm; }
+body { background: #fff; color: #000; }
+.top, .skip, .today, .foot, .notice-tools, main > section:not(#print) { display: none !important; }
+#print, .wrap, .notice-grid { display: block; padding: 0; margin: 0; max-width: none; background: #fff; }
+.sheets { display: block; max-height: none; overflow: visible; background: none; padding: 0; }
+.sheet { padding: 0; box-shadow: none; break-after: page; }
+.sheet:last-child { break-after: auto; }
+.sheet .s-school { font-size: 16pt; }
+.sheet h3 { font-size: 46pt; }
+.sheet .s-day, .sheet .s-start { font-size: 18pt; }
+.sheet table { font-size: 18pt; }
+.sheet tr { break-inside: avoid; }
+.s-was, .s-foot { font-size: 13pt; }
