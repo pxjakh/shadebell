@@ -210,13 +210,15 @@ for (const [name, spoil] of Object.entries(extremes)) {
   });
 }
 
-// Known engine defect, reported to the engine owner. Remove `todo` when explain.js is fixed.
-test("a powered lesson that fits in no room is not blamed on a shortened day", { todo: "explain.js gives the wrong reason" }, () => {
+test("a powered lesson that fits in no room is not blamed on a shortened day", () => {
   const school = base();
   const lesson = school.lessons.find((l) => l.needsPower);
   school.classes.find((c) => c.id === lesson.classId).size = 500; // no power cut; the class is simply too big
-  const plan = planDay(school, HOT, OFF);
-  const said = explainMoves(school, plan, HOT, OFF).find((e) => e.lessonId === lesson.id);
-  assert.equal(said.held, false);
-  assert.doesNotMatch(said.reason, /shortened school day/);
+  for (const power of [OFF, { outage: true, start: 720, end: 840 }]) {
+    const plan = planDay(school, HOT, power);
+    const said = explainMoves(school, plan, HOT, power).find((e) => e.lessonId === lesson.id);
+    assert.equal(said.held, false);
+    assert.doesNotMatch(said.reason, /shortened school day/);
+    assert.match(said.reason, /500 children/);
+  }
 });

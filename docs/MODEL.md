@@ -191,15 +191,19 @@ lesson that a power cut would have cancelled, that extra lesson may itself be ho
 The random numbers come from `seed`, so the same input always gives the same plan. This also holds
 between JavaScript engines: we ran 140 cases (5 schools, 7 days, with and without a power cut, 2 seeds) in
 Node 22 and Chromium 159, and every plan, score and explanation was identical. Before the rounding
-described in section 3, 53 of the 140 plans differed.
+described in section 3, 53 of the 140 plans differed. After the planner was made faster we compared 60 more
+cases, 12 of them with 144 to 336 lessons, and all were identical.
 
-A cancelled lesson keeps its normal place in the plan, and that place does not count as a free slot.
+A cancelled lesson keeps its normal place in the plan, and that place does not count as a free slot. Its explanation names the first thing in the way:
+no room of the right kind, no room big enough, no electricity there, a fixed time, the power cut, or no free time that keeps to the rules.
 
 ### How good are the plans?
 
 - On 60 tiny random schools (4 to 9 lessons), it matched an exhaustive search every time, on lessons held and hot student-hours.
 - Full-size schools are too big for an exhaustive search. We used random schools with 8 classes, 6 lessons each and 10 rooms, on a very hot day. Single runs averaged 0.6 to 0.8% more hot student-hours than the best plan we found for the same school, and the worst was 7% more, which is a few hot lessons at most. About three runs in four reached the best.
-- Such a school takes about 0.2 to 0.3 seconds, in Node 22 and in Chromium on our test machine.
+- Such a school takes about 0.1 seconds in Node 22 on our test machine. Schools of 104, 164, 236 and 344 lessons take about 0.4, 0.5, 0.65 and 1.1 seconds; the slowest of 48 runs with about 340 lessons (16 schools, 3 days) took 1.6 seconds.
+- Step 4 skips a change without trying it when the tables already show that it cannot lower the cost. This does not alter which changes are taken.
+- Above 100 lessons, step 4 goes through all the changes once after each search instead of up to 12 times. On those 48 runs, hot student-hours came out 0.03% lower in total than with up to 12 rounds, and at worst 4% higher in one run.
 
 ## 7. How much the answer depends on the assumptions
 

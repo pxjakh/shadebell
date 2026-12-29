@@ -4,7 +4,7 @@
 
 import { dayModel, inOutage, mergeParams, ROOM_TYPES } from "./roomModel.js";
 import { hasPowerFor } from "./metrics.js";
-import { checkPlan } from "./planner.js";
+import { checkPlan, slotGrid } from "./planner.js";
 
 const clock = (m) =>
   `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;
@@ -97,6 +97,32 @@ export function explainMoves(school, plan, weather, power, opts = {}) {
     return out;
   };
 
+  /** Why the planner could not hold a lesson: the first thing in the way, from the school's own data. */
+  const whyNotHeld = (lesson) => {
+    const size = classes.get(lesson.classId).size;
+    const kind = { lab: "lab", hall: "hall", outdoor: "outdoor place" }[lesson.needsKind] ?? "room";
+    const ofKind = school.rooms.filter((r) => !lesson.needsKind || r.kind === lesson.needsKind);
+    if (!ofKind.length) return `It needs ${kind === "outdoor place" ? "an" : "a"} ${kind}, and the school has none.`;
+    const largest = Math.max(...ofKind.map((r) => r.capacity));
+    if (size > largest) {
+      return `The class has ${size} children, and the largest ${kind} has ${largest} places. Split the class or find a bigger ${kind}.`;
+    }
+    const usable = ofKind.filter((r) => r.capacity >= size && (!lesson.needsPower || r.power));
+    if (!usable.length) return `It needs electricity, and no ${kind} big enough for the class has it. Plan a way to make up the lesson.`;
+    const works = (start) => usable.some((r) => hasPowerFor(lesson, r, start, periodMin, power));
+    const grid = slotGrid(school);
+    if (lesson.fixed && !works(lesson.start)) {
+      return `It needs electricity, its time is fixed, and that time falls in ${outageText()}. ${
+        grid.some(works) ? "Free it to move, or plan" : "Plan"} a way to make it up.`;
+    }
+    if (!grid.some(works)) return `It needs electricity, and ${outageText()} leaves no lesson time with power. Plan a way to make up the lesson.`;
+    const suitable = lesson.needsPower ? "It needs electricity, and no suitable powered" : "No suitable";
+    const cut = lesson.needsPower && power?.outage ? ` outside ${outageText()}` : "";
+    return lesson.fixed
+      ? `${suitable} ${kind} could be freed at its fixed time. Free it to move, or plan a way to make it up.`
+      : `${suitable} ${kind} could be found${cut} at a time that keeps to the timetable rules. Plan a way to make up the lesson.`;
+  };
+
   const entries = school.lessons.map((lesson) => {
     const a = placed.get(lesson.id);
     const home = { start: lesson.start, ...lookAt(lesson, lesson.start, lesson.roomId), roomId: lesson.roomId };
@@ -111,18 +137,14 @@ export function explainMoves(school, plan, weather, power, opts = {}) {
       const needsPowerNow = lesson.needsPower && !(now && canRun(lesson, now));
       let reason;
       if (!a) reason = "The plan does not mention this lesson.";
-      else if (needsPowerNow && plan.id === "shadebell") {
-        const stuck = lesson.fixed && inOutage(lesson.start, periodMin, power);
-        reason = stuck
-          ? `It needs electricity, its time is fixed, and that time falls in ${outageText()}. Free it to move, or plan a way to make it up.`
-          : power?.outage && home.room?.power
-          ? `It needs electricity, and no suitable powered room could be found outside ${outageText()}. Plan a way to make up the lesson.`
-          : "It needs electricity and no suitable powered room could be found. Plan a way to make up the lesson.";
-      } else if (needsPowerNow) {
-        reason = now.room?.power && power?.outage
+      else if (!now.room) reason = "The plan puts it in a room that is not on the school's list.";
+      else if (plan.id === "shadebell") reason = whyNotHeld(lesson);
+      else if (needsPowerNow) {
+        reason = now.room.power && power?.outage
           ? `It needs electricity and falls in ${outageText()}.`
           : "It needs electricity and its room has none.";
-      } else reason = "It does not fit in the shortened school day.";
+      } else if (plan.id === "short") reason = "It does not fit in the shortened school day.";
+      else reason = "The plan marks this lesson as not held.";
       return {
         lessonId: lesson.id, moved: false, held: false, before, after, rank: 0,
         headline: `${name} at ${clock(lesson.start)} is not held.`, reason,

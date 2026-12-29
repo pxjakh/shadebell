@@ -226,8 +226,11 @@ export function planDay(school, weather, power, opts = {}) {
   const riskAt = new Float64Array(L * S * R);    // degree-hours, plus the price of that chance
   const softAt = new Float64Array(L * S * R);    // riskAt plus the price of moving
   const rankAt = new Float64Array(L * S * R);
+  const exactAt = new Float64Array(L * S * R);   // the same at the exact prices, for polish()
   const at = (i, s, r) => (i * S + s) * R + r;
-  const options = lessons.map(() => []);       // allowed [slot, room] pairs, coolest first
+  const options = lessons.map(() => []);       // allowed places as slot * R + room, coolest first
+  const coolRooms = new Int32Array(L * S * R);   // for each lesson and slot, its allowed rooms, coolest first
+  const coolCount = new Int32Array(L * S);
   const slotsOf = lessons.map(() => []);
 
   const model = dayModel(weather, power, params);
@@ -261,17 +264,23 @@ export function planDay(school, weather, power, opts = {}) {
         if (s !== homeSlot[i]) softAt[k] += W.timeChangeC * size * hours;
         if (r !== homeRoom[i]) softAt[k] += W.roomChangeC * size * hours;
         rankAt[k] = ANNEAL.hot * hotAt[k] + softAt[k];
+        exactAt[k] = RANK.hot * hotAt[k] + softAt[k];
         const room = rooms[r];
         if (size <= room.capacity && (!l.needsKind || room.kind === l.needsKind) &&
             hasPowerFor(l, room, grid[s], periodMin, power) && (!l.fixed || s === homeSlot[i])) {
           allowed[k] = 1;
           any = true;
-          options[i].push([s, r]);
+          options[i].push(s * R + r);
         }
       }
       if (any) slotsOf[i].push(s);
     }
-    options[i].sort((a, b) => rankAt[at(i, a[0], a[1])] - rankAt[at(i, b[0], b[1])]);
+    const base = i * S * R;
+    options[i].sort((a, b) => rankAt[base + a] - rankAt[base + b] || a - b);
+    for (const p of options[i]) {
+      const r = p % R, s = (p - r) / R;
+      coolRooms[base + s * R + coolCount[i * S + s]++] = r;
+    }
   });
 
   // --- State: slot and room per lesson (-1 = not placed) and who occupies what ----------------
@@ -309,6 +318,7 @@ export function planDay(school, weather, power, opts = {}) {
   });
   const cBad = new Float64Array(C), cLost = new Float64Array(C), cHot = new Float64Array(C);
   const cSoft = new Float64Array(C), cHotHours = new Float64Array(C);
+  const cShape = new Float64Array(C); // the part of cSoft that depends only on which slots are used
 
   const scoreClass = (c) => {
     let hot = 0, soft = 0, lost = 0, hotLessons = 0;
@@ -347,11 +357,17 @@ export function planDay(school, weather, power, opts = {}) {
     }
     excused = Math.max(0, excused - bad);
     const usual = normalDay[c];
+    let shape = W.cancelledWait * excused;
     if (count && usual) {
-      soft += W.earlierFirst * Math.max(0, usual.first - first);
-      soft += W.laterLast * Math.max(0, last - usual.last);
-      soft += W.extraFree * Math.max(0, last - first + 1 - count - usual.free);
+      const early = W.earlierFirst * Math.max(0, usual.first - first);
+      const late = W.laterLast * Math.max(0, last - usual.last);
+      const extra = W.extraFree * Math.max(0, last - first + 1 - count - usual.free);
+      soft += early;
+      soft += late;
+      soft += extra;
+      shape += early + late + extra;
     }
+    cShape[c] = shape;
     const hh = hotLessons * hours;
     cBad[c] = bad;
     cLost[c] = lost;
@@ -374,24 +390,27 @@ export function planDay(school, weather, power, opts = {}) {
   const scoreAll = () => { for (let c = 0; c < C; c++) scoreClass(c); };
 
   // --- Moves: a list of lessons with new places, applied together or not at all ---------------
-  const mvL = [], mvS = [], mvR = [], oldS = [], oldR = [];
-  let applied = 0;
-  const clearMove = () => { mvL.length = mvS.length = mvR.length = 0; };
-  const addMove = (i, s, r) => { mvL.push(i); mvS.push(s); mvR.push(r); };
+  // Fixed arrays with a counter: this runs millions of times and must not allocate.
+  const mvL = new Int32Array(L + 40), mvS = new Int32Array(L + 40), mvR = new Int32Array(L + 40);
+  const oldS = new Int32Array(L + 40), oldR = new Int32Array(L + 40);
+  const inMove = new Int32Array(L); // inMove[i] === moveId when lesson i is part of the move in hand
+  let mvN = 0, moveId = 0, applied = 0;
+  const clearMove = () => { mvN = 0; moveId++; };
+  const addMove = (i, s, r) => { mvL[mvN] = i; mvS[mvN] = s; mvR[mvN++] = r; inMove[i] = moveId; };
 
   const undo = () => {
     for (let n = 0; n < applied; n++) lift(mvL[n]);
-    for (let n = 0; n < mvL.length; n++) if (oldS[n] >= 0) put(mvL[n], oldS[n], oldR[n]);
+    for (let n = 0; n < mvN; n++) if (oldS[n] >= 0) put(mvL[n], oldS[n], oldR[n]);
   };
   const rescoreMoved = () => {
-    for (let n = 0; n < mvL.length; n++) {
+    for (let n = 0; n < mvN; n++) {
       let first = true;
       for (let m = 0; m < n; m++) if (cls[mvL[m]] === cls[mvL[n]]) { first = false; break; }
       if (first) scoreClass(cls[mvL[n]]);
     }
   };
   const apply = () => {
-    const n = mvL.length;
+    const n = mvN;
     for (let m = 0; m < n; m++) if (!allowed[at(mvL[m], mvS[m], mvR[m])]) return false;
     for (let m = 0; m < n; m++) {
       oldS[m] = slot[mvL[m]];
@@ -408,13 +427,12 @@ export function planDay(school, weather, power, opts = {}) {
   };
 
   const bestFreeRoom = (i, s, not = -1) => {
-    let best = -1, cost = Infinity;
-    for (let r = 0; r < R; r++) {
-      const occupant = roomAt[r * S + s];
-      const k = at(i, s, r);
-      if (r !== not && allowed[k] && (occupant < 0 || occupant === i) && rankAt[k] < cost) { cost = rankAt[k]; best = r; }
+    const base = (i * S + s) * R, end = base + coolCount[i * S + s];
+    for (let k = base; k < end; k++) {
+      const r = coolRooms[k], occupant = roomAt[r * S + s];
+      if (r !== not && (occupant < 0 || occupant === i)) return r;
     }
-    return best;
+    return -1;
   };
 
   /** Move i to (s2, r2); lessons in the way go to i's old slot, whoever that displaces comes back, and so on. */
@@ -433,11 +451,12 @@ export function planDay(school, weather, power, opts = {}) {
       const r = j < 0 ? -1 : bestFreeRoom(j, s2, r2);
       if (r >= 0 && cls[j] !== cls[i] && tch[j] !== tch[i]) addMove(j, s2, r);
     }
-    for (let n = 0; n < mvL.length; n++) {
+    for (let n = 0; n < mvN; n++) {
       if (n > 10) return false;
       const x = mvL[n], s = mvS[n];
-      for (const j of [classAt[cls[x] * S + s], teacherAt[tch[x] * S + s], roomAt[mvR[n] * S + s]]) {
-        if (j < 0 || mvL.includes(j)) continue;
+      for (let who = 0; who < 3; who++) {
+        const j = who === 0 ? classAt[cls[x] * S + s] : who === 1 ? teacherAt[tch[x] * S + s] : roomAt[mvR[n] * S + s];
+        if (j < 0 || inMove[j] === moveId) continue;
         const back = s === s2 ? s1 : s2;
         // The first lesson displaced may take the room that i leaves behind.
         const r = n === 0 && !allowed[at(j, back, room[j])] ? room[i] : room[j];
@@ -470,7 +489,7 @@ export function planDay(school, weather, power, opts = {}) {
       if (r < 0) return false;
       addMove(i, s, r);
     }
-    return mvL.length > 0;
+    return mvN > 0;
   };
 
   // --- Best plan so far ------------------------------------------------------------------------
@@ -535,35 +554,81 @@ export function planDay(school, weather, power, opts = {}) {
     }
   };
 
+  const totalBad = () => { let b = 0; for (let c = 0; c < C; c++) b += cBad[c]; return b; };
+  const hotShift = new Float64Array(C);
+  /**
+   * True when the move in hand surely cannot lower the exact ranking, worked out from the tables alone.
+   * It allows for the most that the untested parts could gain: no rule may be broken now, and the
+   * shape cost of each class touched could at best fall to zero. Never changes which moves are taken.
+   */
+  const cannotHelp = () => {
+    let change = 0, worstFall = 0;
+    for (let m = 0; m < mvN; m++) if (!allowed[at(mvL[m], mvS[m], mvR[m])]) return true;
+    for (let m = 0; m < mvN; m++) {
+      const i = mvL[m], to = at(i, mvS[m], mvR[m]), from = at(i, slot[i], room[i]);
+      change += exactAt[to] - exactAt[from];
+      hotShift[cls[i]] += (chanceAt[to] - chanceAt[from]) * hours;
+    }
+    for (let m = 0; m < mvN; m++) {
+      const c = cls[mvL[m]], d = hotShift[c];
+      if (Number.isNaN(d)) continue; // class already counted
+      change += W.classHotSquared * d * (2 * cHotHours[c] + d) - cShape[c];
+      if (-d > worstFall) worstFall = -d;
+      hotShift[c] = NaN;
+    }
+    for (let m = 0; m < mvN; m++) hotShift[cls[mvL[m]]] = 0;
+    return change - W.worstClassHot * worstFall > 0.01;
+  };
+
   // --- Exhaustive tidy-up: take any single change that improves the exact ranking ---------------
+  // A plan that a whole round could not improve is remembered: trying it again would change nothing.
+  const doneSlot = new Int32Array(L).fill(-2), doneRoom = new Int32Array(L).fill(-2);
+  let doneTries = 0;
+  const alreadyDone = () => {
+    for (let i = 0; i < L; i++) if (slot[i] !== doneSlot[i] || room[i] !== doneRoom[i]) return false;
+    return true;
+  };
+  // One round over a big school is already very many tries, and the search brings more rounds.
+  const tidyRounds = L > 100 ? 1 : 12;
   const polish = () => {
-    let rank = total(RANK);
+    if (alreadyDone()) { iterations += doneTries; return; }
+    let rank = total(RANK), bad = totalBad();
     const attempt = (ready) => {
       iterations++;
-      if (!ready || !apply()) return false;
+      if (!ready || (bad === 0 && cannotHelp()) || !apply()) return false;
       const next = total(RANK);
-      if (next < rank - 1e-6) { rank = next; return true; }
+      if (next < rank - 1e-6) { rank = next; bad = totalBad(); return true; }
       undo();
       rescoreMoved();
       return false;
     };
-    for (let round = 0, improved = true; improved && round < 12; round++) {
+    for (let round = 0, improved = true; improved && round < tidyRounds; round++) {
       improved = false;
+      const before = iterations;
       for (let c = 0; c < C; c++) { // give a class its whole normal day back
         clearMove();
         for (const i of lessonsOf[c]) if (slot[i] >= 0 && homeSlot[i] >= 0 && homeRoom[i] >= 0) addMove(i, homeSlot[i], homeRoom[i]);
-        if (attempt(mvL.length > 0)) improved = true;
+        if (attempt(mvN > 0)) improved = true;
         for (let d = -3; d <= 3; d++) if (d && attempt(shiftMove(c, d))) improved = true;
       }
       for (let i = 0; i < L; i++) {
         if (slot[i] < 0) continue;
         if (homeSlot[i] >= 0 && homeRoom[i] >= 0 && (slot[i] !== homeSlot[i] || room[i] !== homeRoom[i]) &&
             attempt(chainMove(i, homeSlot[i], homeRoom[i]))) improved = true;
-        for (const [s, r] of options[i]) {
+        for (const p of options[i]) {
+          const r = p % R, s = (p - r) / R;
           if (s === slot[i] && r === room[i]) continue;
-          if (attempt(chainMove(i, s, r)) || attempt(chainMove(i, s, r, true))) improved = true;
+          if (attempt(chainMove(i, s, r))) { improved = true; continue; }
+          // The sidestep is the same move again unless someone else holds the room at that time.
+          if (s === slot[i] || roomAt[r * S + s] < 0) iterations++;
+          else if (attempt(chainMove(i, s, r, true))) improved = true;
         }
         for (let j = i + 1; j < L; j++) if (slot[j] >= 0 && attempt(swapMove(i, j))) improved = true;
+      }
+      if (!improved) {
+        doneSlot.set(slot);
+        doneRoom.set(room);
+        doneTries = iterations - before;
       }
     }
     keepIfBest();
@@ -573,12 +638,13 @@ export function planDay(school, weather, power, opts = {}) {
   const insert = (first, maxBad) => {
     const locked = new Uint8Array(L);
     let budget = 6000;
-    const badNow = () => { scoreAll(); let b = 0; for (let c = 0; c < C; c++) b += cBad[c]; return b; };
+    const badNow = () => { scoreAll(); return totalBad(); };
     const place = (queue, depth) => {
       if (!queue.length) return badNow() <= maxBad;
       const [i, ...rest] = queue;
       locked[i] = 1;
-      for (const [s, r] of options[i]) {
+      for (const p of options[i]) {
+        const r = p % R, s = (p - r) / R;
         if (--budget < 0) break;
         const inWay = [...new Set([classAt[cls[i] * S + s], teacherAt[tch[i] * S + s], roomAt[r * S + s]])].filter((j) => j >= 0);
         if (inWay.length && (depth === 0 || inWay.some((j) => locked[j]))) continue;

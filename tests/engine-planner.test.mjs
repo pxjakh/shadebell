@@ -346,3 +346,64 @@ test("full-size school plans quickly and different seeds agree", (t) => {
   assert.ok(Math.max(...spread) < 0.08);
   assert.ok(times[12] < 2000, "far slower than the 400 ms target, even for a busy test machine");
 });
+
+test("a lesson that is not held gets its true reason", () => {
+  const lab = makeRoom({ id: "r2", name: "Lab", kind: "lab", capacity: 45 });
+  const reason = (lesson, power, { size = 40, rooms = [...twoRooms, lab], others = [], settings, change } = {}) => {
+    const s = small([{ needsPower: true, start: 720, ...lesson }, ...others], { rooms, settings, classes: [{ id: "c0", name: "Class 1", size }, { id: "c1", name: "Class 2", size: 30 }] });
+    const plan = change ? change(s) : planDay(s, MILD, power);
+    const said = explainMoves(s, plan, MILD, power).find((e) => e.lessonId === "l0");
+    assert.equal(said.held, false);
+    if (plan.id !== "short") assert.doesNotMatch(said.reason, /shortened/);
+    return said.reason;
+  };
+  const noPower = twoRooms.map((r) => ({ ...r, power: false })), allDay = { outage: true, start: 0, end: 1440 };
+  assert.match(reason({}, NO_CUT, { size: 50 }), /50 children, and the largest room has 45 places/);
+  assert.match(reason({ needsKind: "lab", roomId: "r2" }, CUT, { size: 50 }), /largest lab has 45 places/);
+  assert.match(reason({ needsKind: "hall" }, NO_CUT), /needs a hall, and the school has none/);
+  assert.match(reason({}, CUT, { rooms: noPower }), /electricity, and no room big enough for the class has it/);
+  assert.match(reason({}, allDay), /leaves no lesson time with power/);
+  assert.match(reason({ fixed: true }, CUT), /its time is fixed, and that time falls in the power cut \(12:00–16:00\)\. Free it/);
+  // One teacher, one usable time: the other lesson is fixed there.
+  const one = { settings: { earliestStart: 675, latestEnd: 765 }, others: [{ start: 675, fixed: true, classId: "c1", roomId: "r1" }] };
+  assert.match(reason({}, CUT, one), /outside the power cut \(12:00–16:00\) at a time that keeps to the timetable rules/);
+  assert.match(reason({ start: 675, fixed: true }, NO_CUT, { ...one, change: (s) => {
+    const p = planDay(s, MILD, NO_CUT);
+    return { ...p, assignments: p.assignments.map((a) => ({ ...a, held: a.lessonId !== "l0" })) };
+  } }), /at its fixed time/);
+  // Other plans.
+  assert.match(reason({}, NO_CUT, { change: (s) => shortDayPlan(s, { start: 720, end: 730 }) }), /shortened school day/);
+  assert.match(reason({}, CUT, { change: (s) => normalPlan(s, { power: CUT }) }), /falls in the power cut/);
+  assert.match(reason({}, NO_CUT, { change: (s) => withPlace(normalPlan(s), "l0", { held: false }) }), /marks this lesson as not held/);
+  assert.match(reason({ needsPower: false }, NO_CUT, { change: (s) => withPlace(normalPlan(s), "l0", { roomId: "gone" }) }), /not on the school's list/);
+});
+
+/** Several random schools side by side, as one big school. */
+function bigSchool(parts) {
+  const schools = Array.from({ length: parts }, (_, k) => randomSchool(k + 1, { classes: 8, lessons: 6, rooms: 10 }));
+  const all = (key) => schools.flatMap((s, n) => s[key].map((x) => {
+    const y = { ...x };
+    for (const id of ["id", "classId", "teacherId", "roomId"]) if (id in y) y[id] = `${n}-${y[id]}`;
+    return y;
+  }));
+  return { ...schools[0], rooms: all("rooms"), classes: all("classes"), teachers: all("teachers"), lessons: all("lessons") };
+}
+
+test("big schools plan in reasonable time and keep every promise", (t) => {
+  // Limits are several times what a laptop needs, so that only a real slowdown fails on a busy machine.
+  for (const [parts, limitMs] of [[2, 3000], [7, 8000]]) {
+    const s = bigSchool(parts);
+    const t0 = performance.now();
+    const p = planDay(s, HOT, CUT);
+    const ms = performance.now() - t0;
+    t.diagnostic(`${s.lessons.length} lessons: ${ms.toFixed(0)} ms`);
+    assert.ok(ms < limitMs, `${s.lessons.length} lessons took ${ms.toFixed(0)} ms`);
+    assert.deepEqual(checkPlan(s, p, CUT).violations, []);
+    const n = evaluatePlan(s, normalPlan(s), HOT, CUT), m = evaluatePlan(s, p, HOT, CUT);
+    assert.ok(m.lessonHoursHeld >= n.lessonHoursHeld);
+    // Holding a rescued lesson may add its own heat; nothing else may.
+    const rescued = m.cells.filter((c, i) => c.held && !n.cells[i].held).reduce((sum, c) => sum + s.classes.find((x) => x.id === c.classId).size * 0.75, 0);
+    assert.ok(m.hotStudentHours <= n.hotStudentHours + rescued);
+    p.assignments.forEach((a, i) => assert.ok(a.held || s.lessons[i].needsPower));
+  }
+});
