@@ -1,6 +1,6 @@
 // Offline copy of ShadeBell. Raise VERSION whenever a file in FILES changes.
 // Network first: with a connection you always get the current files; without one, the saved copy.
-const VERSION = "shadebell-2";
+const VERSION = "shadebell-3";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "css/app.css", "css/print.css",

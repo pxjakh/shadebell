@@ -51,8 +51,7 @@ PLAYWRIGHT=<folder> AXE=<axe.min.js> node tests/qa-browser.mjs   # optional, nee
 
 ## Known gaps
 
-- **Big schools are slow, and the page freezes while planning.** In Node: 104 lessons 0.8 s, 164 lessons 1.9 s, 236 lessons 3.7 s, 344 lessons 8 s. In the browser, 600 lessons took 15 to 19 s for each change. The page now says it is working. A web worker would remove the freeze.
-- If a class is too big for every room, its powered lesson is cancelled with the reason "does not fit in the shortened school day", which is wrong. A test marked `todo` shows it.
+- **Planning runs on the page itself, so very large schools pause it briefly.** After a later fix, 344 lessons plan in about 1.1 s in Node (it was 8 s). A web worker would remove the pause.
 - Whole degrees are shown, so 39.3 and 39.4 both read 39°, but only the second is marked hot. The lesson details give the decimal.
 - The thermometer reading box, Copy text and Clear correction were read in the code but not exercised.
 - Some file messages name places as `rooms[0]`.

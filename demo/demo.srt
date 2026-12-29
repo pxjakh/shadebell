@@ -1,0 +1,75 @@
+1
+00:00:00,015 --> 00:00:05,505
+ShadeBell helps schools without air conditioning get through dangerous heat.
+
+2
+00:00:05,505 --> 00:00:10,503
+Closing keeps children out of the heat, but it also stops their lessons.
+
+3
+00:00:10,503 --> 00:00:15,507
+Head teachers who must decide what to do tomorrow, often with no reliable internet.
+
+4
+00:00:15,507 --> 00:00:21,507
+A made-up city school, on real Dhaka weather from 29 April 2024. Each block is one lesson.
+
+5
+00:00:21,507 --> 00:00:26,504
+41 of 48 lessons are estimated to feel like 39.4 °C or hotter. Darker means hotter.
+
+6
+00:00:26,504 --> 00:00:33,842
+Class 6A sits under a metal roof. Select a lesson to see what adds the heat.
+
+7
+00:00:33,842 --> 00:00:39,504
+Press one button, and lessons move to cooler rooms and hours.
+
+8
+00:00:39,504 --> 00:00:46,005
+Every lesson is kept. 18 are too hot instead of 41, and ShadeBell lists the ones that still are.
+
+9
+00:00:46,005 --> 00:00:52,504
+Now the power fails from 12:00 to 14:00. No fans, no computers.
+
+10
+00:00:52,504 --> 00:00:58,004
+On the normal timetable, two computer lessons are lost and 39 more are too hot.
+
+11
+00:00:58,004 --> 00:01:05,005
+Sending children home at 11:30 cuts the heat, but loses half of the lesson hours.
+
+12
+00:01:05,005 --> 00:01:12,005
+ShadeBell moves computer lessons out of the power cut. All 36 lesson hours stay.
+
+13
+00:01:12,005 --> 00:01:18,505
+Every move comes with a reason that a head teacher can check.
+
+14
+00:01:18,505 --> 00:01:25,117
+Print the new day, or copy it as a text message. It all works offline.
+
+15
+00:01:25,117 --> 00:01:31,009
+And on a mild day, with the power on, ShadeBell leaves the timetable alone.
+
+16
+00:01:31,009 --> 00:01:37,005
+In simulation, too-hot student-hours fall by 80% and every lesson is kept.
+
+17
+00:01:37,005 --> 00:01:42,505
+If every number in our heat model is wrong, the typical cut is still 62%.
+
+18
+00:01:42,505 --> 00:01:48,508
+On the hottest-feeling day the cut was only 25%. Some days no room is cool enough.
+
+19
+00:01:48,508 --> 00:01:56,005
+Next: thermometers in real classrooms, to test these estimates with a real school.

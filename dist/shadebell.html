@@ -426,6 +426,9 @@ textarea { line-height: 1.4; resize: vertical; }
   .ramp i, .corner-key i { forced-color-adjust: none; border: 1px solid CanvasText; } .hot::after { forced-color-adjust: none; border-color: CanvasText CanvasText transparent transparent; }
 }
 
+@media (max-height: 960px) and (pointer: fine) { .lesson { line-height: 1; padding-block: 0; } .lesson .l-main, .lesson .l-deg { font-size: 16px; line-height: 17px; } .lesson .l-sub { font-size: 13px; line-height: 16px; } .b-name { line-height: 1.05; } }
+@media (max-height: 960px) and (min-width: 1500px) and (pointer: fine) { .b-canvas { --rh: clamp(42px, calc((100vh - 448px) / var(--m)), 64px); } }
+
 </style>
 <style media="print">
 @page { margin: 14mm; }
